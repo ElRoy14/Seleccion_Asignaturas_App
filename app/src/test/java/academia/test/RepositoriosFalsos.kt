@@ -1,0 +1,44 @@
+package academia.test
+
+import academia.domain.modelo.Asignatura
+import academia.domain.modelo.EstadoAcademico
+import academia.domain.repositorio.AsignaturaRepository
+import academia.domain.repositorio.EstadoAcademicoRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
+
+/** Catálogo en memoria: se comporta como Room (emite al cambiar) sin necesitar Android. */
+class AsignaturaRepositoryFalso(inicial: List<Asignatura> = emptyList()) : AsignaturaRepository {
+
+    private val catalogo = MutableStateFlow(inicial)
+
+    override fun observarCatalogo(): Flow<List<Asignatura>> = catalogo
+
+    override suspend fun buscar(codigo: String): Asignatura? =
+        catalogo.value.find { it.codigo == codigo }
+
+    override suspend fun agregar(asignatura: Asignatura): Boolean {
+        if (catalogo.value.any { it.codigo == asignatura.codigo }) return false
+        catalogo.update { it + asignatura }
+        return true
+    }
+
+    override suspend fun sembrarSiVacio(inicial: List<Asignatura>) {
+        if (catalogo.value.isEmpty()) catalogo.value = inicial
+    }
+}
+
+/** Estado académico en memoria. */
+class EstadoAcademicoRepositoryFalso(inicial: EstadoAcademico = EstadoAcademico()) : EstadoAcademicoRepository {
+
+    private val estado = MutableStateFlow(inicial)
+
+    override fun observarEstado(): Flow<EstadoAcademico> = estado
+
+    override suspend fun seleccionar(codigo: String) =
+        estado.update { it.copy(seleccionadas = it.seleccionadas + codigo) }
+
+    override suspend fun retirar(codigo: String) =
+        estado.update { it.copy(seleccionadas = it.seleccionadas - codigo) }
+}

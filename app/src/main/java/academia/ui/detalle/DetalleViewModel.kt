@@ -1,0 +1,70 @@
+package academia.ui.detalle
+
+import academia.AplicacionSeleccion
+import academia.domain.casodeuso.InscribirAsignatura
+import academia.domain.casodeuso.ObservarDetalle
+import academia.domain.casodeuso.RetirarAsignatura
+import academia.domain.modelo.Resultado
+import academia.ui.comun.texto
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+class DetalleViewModel(
+    estadoGuardado: SavedStateHandle,
+    observarDetalle: ObservarDetalle,
+    private val inscribirAsignatura: InscribirAsignatura,
+    private val retirarAsignatura: RetirarAsignatura
+) : ViewModel() {
+
+    // Navigation copia los argumentos de la ruta en el SavedStateHandle; la pantalla no pasa el código
+    val codigo: String = checkNotNull(estadoGuardado["codigo"])
+
+    private val mensaje = MutableStateFlow<String?>(null)
+
+    val uiState: StateFlow<DetalleUiState> =
+        combine(observarDetalle(codigo), mensaje) { detalle, mensaje ->
+            DetalleUiState(cargando = false, detalle = detalle, mensaje = mensaje)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DetalleUiState())
+
+    fun inscribir() {
+        viewModelScope.launch {
+            mensaje.value = when (val resultado = inscribirAsignatura(codigo)) {
+                is Resultado.Exito -> null
+                is Resultado.Fallo -> resultado.motivos.joinToString("\n") { texto(it) }
+                    .ifEmpty { "No existe la asignatura $codigo" }
+            }
+        }
+    }
+
+    fun retirar() {
+        viewModelScope.launch {
+            retirarAsignatura(codigo)
+            mensaje.value = null
+        }
+    }
+
+    companion object {
+        val Fabrica = viewModelFactory {
+            initializer {
+                val contenedor = (this[APPLICATION_KEY] as AplicacionSeleccion).contenedor
+                DetalleViewModel(
+                    createSavedStateHandle(),
+                    contenedor.observarDetalle,
+                    contenedor.inscribirAsignatura,
+                    contenedor.retirarAsignatura
+                )
+            }
+        }
+    }
+}
