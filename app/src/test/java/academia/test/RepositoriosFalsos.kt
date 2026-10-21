@@ -3,9 +3,12 @@ package academia.test
 import academia.domain.modelo.Asignatura
 import academia.domain.modelo.EstadoAcademico
 import academia.domain.repositorio.AsignaturaRepository
+import academia.domain.repositorio.CuposRepository
 import academia.domain.repositorio.EstadoAcademicoRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.update
 
 /** Catálogo en memoria: se comporta como Room (emite al cambiar) sin necesitar Android. */
@@ -41,4 +44,20 @@ class EstadoAcademicoRepositoryFalso(inicial: EstadoAcademico = EstadoAcademico(
 
     override suspend fun retirar(codigo: String) =
         estado.update { it.copy(seleccionadas = it.seleccionadas - codigo) }
+}
+
+/**
+ * Cupos con guion: la suscripción N recibe el flujo N (la última se repite).
+ * Así se puede probar qué pasa en cada reintento.
+ */
+class CuposRepositoryFalso(private vararg val porSuscripcion: Flow<Map<String, Int>>) : CuposRepository {
+
+    var suscripciones = 0
+        private set
+
+    override fun observarCupos(): Flow<Map<String, Int>> = flow {
+        val guion = porSuscripcion[minOf(suscripciones, porSuscripcion.lastIndex)]
+        suscripciones++
+        emitAll(guion)
+    }
 }
