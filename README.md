@@ -30,13 +30,14 @@ app/src/main/java/academia/
 ├── di/ContenedorDeDependencias.kt
 ├── domain/
 │   ├── modelo/                   Asignatura (Teorica | Laboratorio), Bloque, EstadoAcademico,
-│   │                             MotivoDeBloqueo, Resultado, Disponibilidad, DetalleAsignatura
+│   │                             MotivoDeBloqueo, Resultado, Disponibilidad, DetalleAsignatura, Cupos
 │   ├── reglas/ReglasDeSeleccion.kt   cada regla es una Regla<Asignatura, motivo>
-│   ├── repositorio/              AsignaturaRepository, EstadoAcademicoRepository
-│   └── casodeuso/                ObservarCatalogo, ObservarDisponibilidad, ObservarDetalle,
-│                                 InscribirAsignatura, RetirarAsignatura, CrearAsignatura
+│   ├── repositorio/              AsignaturaRepository, EstadoAcademicoRepository, CuposRepository
+│   └── casodeuso/                ObservarCatalogo, ObservarDisponibilidad, ObservarDisponibilidadConCupos,
+│                                 ObservarDetalle, InscribirAsignatura, RetirarAsignatura, CrearAsignatura
 ├── data/
 │   ├── local/                    BaseDeDatosAcademica, entidades, DAOs, Convertidores, Migraciones
+│   ├── remoto/CuposSimulados.kt  cupos que cambian solos y a veces fallan
 │   ├── mapeo/Mapeadores.kt       Entity ⇄ modelo de dominio
 │   ├── repositorio/              AsignaturaRepositoryRoom, EstadoAcademicoRepositoryRoom
 │   └── semilla/CatalogoInicial.kt    las 9 asignaturas con que arranca la BD
@@ -71,9 +72,32 @@ Módulo Kotlin sin Android, reutilizable fuera de esta app. Solo lo usa `domain`
    motivos, guarda con `EstadoAcademicoRepository.seleccionar()`. Si los hay, devuelve
    `Resultado.Fallo` con los motivos.
 4. `EstadoAcademicoRepositoryRoom` escribe la fila en `estado_asignatura`.
-5. Room emite el cambio por su `Flow`; `ObservarDetalle` y `ObservarDisponibilidad`
+5. Room emite el cambio por su `Flow`; `ObservarDetalle` y `ObservarDisponibilidadConCupos`
    recalculan y los `StateFlow` de los `ViewModel` actualizan ambas pantallas sin que nadie
    las "refresque".
+
+### Cupos en vivo
+
+La lista muestra cuántos cupos libres le quedan a cada asignatura disponible. Los cupos
+llegan de `CuposSimulados`, que cada 3 segundos resta cupos al azar (otros estudiantes
+inscribiendo) y a veces se "cae" con `FalloDeCupos`.
+
+`ObservarDisponibilidadConCupos` junta las dos fuentes:
+
+```text
+Room (catálogo + estado) ─────────────────────────────────────────┐
+                                                                  ├─ combine ─► ListaViewModel (stateIn)
+cupos ─► filter (vacío) ─► map ─► retryWhen (3 seguidos) ─► catch ┘
+```
+
+- **`combine`**, no `zip`: emite con el último valor de cada fuente en cuanto cualquiera
+  cambia; `zip` esperaría a que cambien las dos.
+- **`retryWhen`** reintenta solo `FalloDeCupos`, con 2 s de espera, hasta 3 fallos
+  seguidos. El contador vuelve a cero con cada dato bueno.
+- **`catch`** va después del reintento y solo en la rama de cupos: si se agotan los
+  reintentos, los cupos pasan a `NoDisponibles` y la lista sigue reaccionando a Room.
+- **`stateIn(WhileSubscribed(5_000))`** en el `ViewModel`: la pantalla siempre tiene un valor
+  actual y una rotación no reinicia la fuente.
 
 ### Persistencia
 
@@ -119,6 +143,8 @@ Pruebas unitarias (JUnit 4, sin emulador):
 - `PruebasDeCasosDeUso` — los casos de uso con `RepositoriosFalsos` en memoria.
 - `PruebasDeConvertidores` — lo que se guarda como texto en Room vuelve igual.
 - `PruebasDeMapeadores` — el subtipo (teórica o laboratorio) sobrevive a la ida y vuelta por Room.
+- `PruebasDeCupos` — reintentos, `NoDisponibles` tras agotarlos y que la lista siga
+  reaccionando a Room sin cupos (tiempo virtual de `runTest`).
 - En `:libreria`, `PruebasDeCatalogo` y `PruebasDeReglas` — varianza, `ordenado`, `deTipo` y
   la composición de reglas.
 

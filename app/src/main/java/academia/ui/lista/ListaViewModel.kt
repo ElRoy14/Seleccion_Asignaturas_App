@@ -1,7 +1,7 @@
 package academia.ui.lista
 
 import academia.AplicacionSeleccion
-import academia.domain.casodeuso.ObservarDisponibilidad
+import academia.domain.casodeuso.ObservarDisponibilidadConCupos
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
@@ -13,18 +13,21 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
-class ListaViewModel(observarDisponibilidad: ObservarDisponibilidad) : ViewModel() {
+class ListaViewModel(observarDisponibilidadConCupos: ObservarDisponibilidadConCupos) : ViewModel() {
 
     // vive aquí y no en un remember: así sobrevive a la rotación
     private val verBloqueadas = MutableStateFlow(false)
 
-    // WhileSubscribed(5_000) deja de escuchar a Room si la pantalla no se ve, pero aguanta una rotación
+    // StateFlow y no Flow: siempre tiene un valor actual (la pantalla dibuja al instante) y lo
+    // comparte entre colectores, así una rotación no reinicia la fuente de cupos.
+    // WhileSubscribed(5_000) deja de escuchar si la pantalla no se ve, pero aguanta una rotación
     val uiState: StateFlow<ListaUiState> =
-        combine(observarDisponibilidad(), verBloqueadas) { disponibilidad, ver ->
+        combine(observarDisponibilidadConCupos(), verBloqueadas) { dato, ver ->
             ListaUiState(
                 cargando = false,
-                disponibles = disponibilidad.disponibles,
-                bloqueadas = disponibilidad.bloqueadas,
+                disponibles = dato.disponibilidad.disponibles,
+                bloqueadas = dato.disponibilidad.bloqueadas,
+                cupos = dato.cupos,
                 verBloqueadas = ver
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ListaUiState())
@@ -37,7 +40,7 @@ class ListaViewModel(observarDisponibilidad: ObservarDisponibilidad) : ViewModel
         val Fabrica = viewModelFactory {
             initializer {
                 val contenedor = (this[APPLICATION_KEY] as AplicacionSeleccion).contenedor
-                ListaViewModel(contenedor.observarDisponibilidad)
+                ListaViewModel(contenedor.observarDisponibilidadConCupos)
             }
         }
     }

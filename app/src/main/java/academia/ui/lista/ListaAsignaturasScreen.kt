@@ -2,6 +2,7 @@ package academia.ui.lista
 
 import academia.ui.comun.texto
 import academia.domain.modelo.Asignatura
+import academia.domain.modelo.Cupos
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -16,6 +17,7 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -61,10 +63,23 @@ fun ListaAsignaturasScreen(
                             }
                         }
 
+                        if (uiState.cupos == Cupos.NoDisponibles) {
+                            item {
+                                Text(
+                                    "No se pudieron cargar los cupos. Vuelve a abrir la lista para reintentar.",
+                                    color = MaterialTheme.colorScheme.error,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
+
                         items(uiState.disponibles) { asignatura ->
                             ListItem(
                                 headlineContent = { Text("${asignatura.codigo} · ${asignatura.nombre}") },
-                                supportingContent = { Text("${asignatura.creditos} créditos") },
+                                supportingContent = {
+                                    Text(listOfNotNull("${asignatura.creditos} créditos", textoDeCupos(uiState.cupos, asignatura.codigo)).joinToString(" · "))
+                                },
                                 modifier = Modifier.clickable { alAbrir(asignatura) }
                             )
                         }
@@ -81,3 +96,14 @@ fun ListaAsignaturasScreen(
                     }
         }
     }
+
+/** null mientras no hay dato de cupos para esa asignatura: la fila muestra solo los créditos. */
+private fun textoDeCupos(cupos: Cupos, codigo: String): String? = when (cupos) {
+    Cupos.Cargando, Cupos.NoDisponibles -> null
+    is Cupos.EnVivo -> when (val libres = cupos.de(codigo)) {
+        null -> null
+        0 -> "Sin cupos"
+        1 -> "1 cupo"
+        else -> "$libres cupos"
+    }
+}
