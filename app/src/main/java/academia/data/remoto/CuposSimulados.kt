@@ -34,9 +34,15 @@ class CuposSimulados(
             val codigos = asignaturas.observarCatalogo().first().map { it.codigo }
             codigos.forEach { codigo -> cupos.putIfAbsent(codigo, cupoInicial(codigo)) }
 
-            // más o menos un tercio de las asignaturas pierde un cupo en cada vuelta
-            codigos.filter { azar.nextInt(3) == 0 }
-                .forEach { codigo -> cupos.computeIfPresent(codigo) { _, libres -> (libres - 1).coerceAtLeast(0) } }
+            // en cada vuelta alguien inscribe (1 de 5) o retira (1 de 8); nunca pasa del cupo inicial
+            codigos.forEach { codigo ->
+                val cambio = when {
+                    azar.nextInt(5) == 0 -> -1
+                    azar.nextInt(8) == 0 -> +1
+                    else -> 0
+                }
+                cupos.computeIfPresent(codigo) { _, libres -> (libres + cambio).coerceIn(0, cupoInicial(codigo)) }
+            }
 
             // si el catálogo todavía no se sembró, esto emite un mapa vacío
             emit(codigos.associateWith { cupos.getValue(it) })
