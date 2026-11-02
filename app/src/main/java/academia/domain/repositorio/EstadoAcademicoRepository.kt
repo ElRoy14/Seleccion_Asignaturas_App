@@ -12,4 +12,10 @@ interface EstadoAcademicoRepository {
     suspend fun seleccionar(codigo: String)
 
     suspend fun retirar(codigo: String)
+
+    /** La marca como aprobada. Si estaba seleccionada, deja de estarlo. */
+    suspend fun aprobar(codigo: String)
+
+    /** Deshace aprobar(); no toca la selección. */
+    suspend fun quitarAprobada(codigo: String)
 }

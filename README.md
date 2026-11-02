@@ -1,8 +1,8 @@
 # Selección de asignaturas
 
 App Android (Kotlin + Jetpack Compose) para consultar el catálogo de asignaturas, ver cuáles
-están disponibles o bloqueadas y por qué, inscribir y retirar asignaturas, y agregar
-asignaturas nuevas al catálogo.
+están disponibles o bloqueadas y por qué, inscribir y retirar asignaturas, registrar las ya
+aprobadas, y agregar asignaturas nuevas al catálogo.
 
 El catálogo y la selección del estudiante se guardan en **Room**: sobreviven a cerrar la app.
 
@@ -34,7 +34,8 @@ app/src/main/java/academia/
 │   ├── reglas/ReglasDeSeleccion.kt   cada regla es una Regla<Asignatura, motivo>
 │   ├── repositorio/              AsignaturaRepository, EstadoAcademicoRepository, CuposRepository
 │   └── casodeuso/                ObservarCatalogo, ObservarDisponibilidad, ObservarDisponibilidadConCupos,
-│                                 ObservarDetalle, InscribirAsignatura, RetirarAsignatura, CrearAsignatura
+│                                 ObservarDetalle, InscribirAsignatura, RetirarAsignatura,
+│                                 AprobarAsignatura, QuitarAprobada, CrearAsignatura
 ├── data/
 │   ├── local/                    BaseDeDatosAcademica, entidades, DAOs, Convertidores, Migraciones
 │   ├── remoto/CuposSimulados.kt  cupos que cambian solos y a veces fallan

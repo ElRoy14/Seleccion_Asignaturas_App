@@ -3,6 +3,7 @@ package academia.ui.detalle
 import academia.ui.comun.textoParaCompartir
 import academia.ui.comun.texto
 import academia.domain.modelo.DetalleAsignatura
+import academia.domain.modelo.MotivoDeBloqueo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -33,9 +35,11 @@ fun DetalleAsignaturaScreen(
     mensaje: String?,                       // por qué se rechazó la última inscripción
     alInscribir: () -> Unit,
     alRetirar: () -> Unit,
+    alAprobar: () -> Unit,
+    alQuitarAprobada: () -> Unit,
     alVolver: () -> Unit                    // en AppSeleccion será popBackStack()
 ) {
-    val (asignatura, motivos, seleccionada) = detalle
+    val (asignatura, motivos, seleccionada, aprobada) = detalle
     val contexto = LocalContext.current
 
 
@@ -64,8 +68,14 @@ fun DetalleAsignaturaScreen(
             Text("Prerrequisitos: ${asignatura.prerrequisitos.joinToString().ifEmpty { "ninguno" }}")
             Text("Correquisitos: ${asignatura.correquisitos.joinToString().ifEmpty { "ninguno" }}")
 
-            if (motivos.isNotEmpty()) {
-                Text(motivos.joinToString("\n") { texto(it) }, color = MaterialTheme.colorScheme.error)
+            // aprobada o inscrita es el estado de la asignatura, no un error: va aparte y sin rojo
+            when {
+                aprobada -> Text("Aprobada", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleSmall)
+                seleccionada -> Text("Inscrita en este período", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleSmall)
+            }
+            val bloqueos = motivos.filterNot { it == MotivoDeBloqueo.YaAprobada || it == MotivoDeBloqueo.YaSeleccionada }
+            if (bloqueos.isNotEmpty()) {
+                Text(bloqueos.joinToString("\n") { texto(it) }, color = MaterialTheme.colorScheme.error)
             }
             if (mensaje != null) {
                 Text("No se pudo inscribir:\n$mensaje", color = MaterialTheme.colorScheme.error)
@@ -74,6 +84,11 @@ fun DetalleAsignaturaScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = alInscribir, enabled = motivos.isEmpty()) { Text("Inscribir") }
                 OutlinedButton(onClick = alRetirar, enabled = seleccionada) { Text("Retirar") }
+            }
+            if (aprobada) {
+                TextButton(onClick = alQuitarAprobada) { Text("Quitar de aprobadas") }
+            } else {
+                TextButton(onClick = alAprobar) { Text("Marcar como aprobada") }
             }
             OutlinedButton(
                 onClick = {

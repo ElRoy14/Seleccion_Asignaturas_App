@@ -79,6 +79,8 @@ fun AppSeleccion() {
                     mensaje = uiState.mensaje,
                     alInscribir = vm::inscribir,
                     alRetirar = vm::retirar,
+                    alAprobar = vm::aprobar,
+                    alQuitarAprobada = vm::quitarAprobada,
                     alVolver = { navegador.popBackStack() }
                 )
             }

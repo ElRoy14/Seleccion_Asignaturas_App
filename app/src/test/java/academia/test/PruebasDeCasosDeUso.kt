@@ -1,9 +1,11 @@
 package academia.test
 
+import academia.domain.casodeuso.AprobarAsignatura
 import academia.domain.casodeuso.CrearAsignatura
 import academia.domain.casodeuso.InscribirAsignatura
 import academia.domain.casodeuso.ObservarDetalle
 import academia.domain.casodeuso.ObservarDisponibilidad
+import academia.domain.casodeuso.QuitarAprobada
 import academia.domain.casodeuso.RetirarAsignatura
 import academia.domain.modelo.Teorica
 import academia.domain.modelo.Bloque
@@ -121,5 +123,46 @@ class PruebasDeCasosDeUso {
         assertTrue(crear(Teorica("ELE101", "Electiva I", 3)))
         assertFalse(crear(Teorica("ELE101", "Otra electiva", 3)))
         assertEquals(3, asignaturas.observarCatalogo().first().size)
+    }
+
+    @Test
+    fun `aprobar el prerrequisito desbloquea Fisica I`() = runTest {
+        val estados = estados()
+        val catalogo = AsignaturaRepositoryFalso(listOf(Teorica("MAT101", "Matemática Básica", 4), fisica))
+
+        assertTrue(AprobarAsignatura(catalogo, estados)("MAT101"))
+
+        assertTrue(fisica in ObservarDisponibilidad(catalogo, estados)().first().disponibles)
+        assertTrue(ObservarDetalle(catalogo, estados)("MAT101").first()!!.aprobada)
+    }
+
+    @Test
+    fun `aprobar una asignatura seleccionada la saca de la seleccion`() = runTest {
+        val estados = estados("MAT101")
+        InscribirAsignatura(asignaturas, estados)("FIS101")
+
+        AprobarAsignatura(asignaturas, estados)("FIS101")
+
+        val estado = estados.observarEstado().first()
+        assertTrue("FIS101" in estado.aprobadas)
+        assertFalse("FIS101" in estado.seleccionadas)
+    }
+
+    @Test
+    fun `aprobar un codigo que no existe no guarda nada`() = runTest {
+        val estados = estados()
+
+        assertFalse(AprobarAsignatura(asignaturas, estados)("NOEXISTE"))
+        assertTrue(estados.observarEstado().first().aprobadas.isEmpty())
+    }
+
+    @Test
+    fun `quitar de aprobadas vuelve a bloquear lo que dependia de ella`() = runTest {
+        val estados = estados("MAT101")
+
+        QuitarAprobada(estados)("MAT101")
+
+        val bloqueadas = ObservarDisponibilidad(asignaturas, estados)().first().bloqueadas.toMap()
+        assertEquals(listOf(MotivoDeBloqueo.PrerrequisitosPendientes(listOf("MAT101"))), bloqueadas.getValue(fisica))
     }
 }

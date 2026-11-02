@@ -18,7 +18,8 @@ class ObservarDetalle(
                 DetalleAsignatura(
                     asignatura = asignatura,
                     motivos = motivosDeBloqueo(asignatura, estado, catalogo),
-                    seleccionada = asignatura.codigo in estado.seleccionadas
+                    seleccionada = asignatura.codigo in estado.seleccionadas,
+                    aprobada = asignatura.codigo in estado.aprobadas
                 )
             }
         }

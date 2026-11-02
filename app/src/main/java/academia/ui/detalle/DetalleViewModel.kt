@@ -1,8 +1,10 @@
 package academia.ui.detalle
 
 import academia.AplicacionSeleccion
+import academia.domain.casodeuso.AprobarAsignatura
 import academia.domain.casodeuso.InscribirAsignatura
 import academia.domain.casodeuso.ObservarDetalle
+import academia.domain.casodeuso.QuitarAprobada
 import academia.domain.casodeuso.RetirarAsignatura
 import academia.domain.modelo.Resultado
 import academia.ui.comun.texto
@@ -24,7 +26,9 @@ class DetalleViewModel(
     estadoGuardado: SavedStateHandle,
     observarDetalle: ObservarDetalle,
     private val inscribirAsignatura: InscribirAsignatura,
-    private val retirarAsignatura: RetirarAsignatura
+    private val retirarAsignatura: RetirarAsignatura,
+    private val aprobarAsignatura: AprobarAsignatura,
+    private val quitarAprobadaCasoDeUso: QuitarAprobada
 ) : ViewModel() {
 
     // Navigation copia los argumentos de la ruta en el SavedStateHandle; la pantalla no pasa el código
@@ -54,6 +58,20 @@ class DetalleViewModel(
         }
     }
 
+    fun aprobar() {
+        viewModelScope.launch {
+            aprobarAsignatura(codigo)
+            mensaje.value = null
+        }
+    }
+
+    fun quitarAprobada() {
+        viewModelScope.launch {
+            quitarAprobadaCasoDeUso(codigo)
+            mensaje.value = null
+        }
+    }
+
     companion object {
         val Fabrica = viewModelFactory {
             initializer {
@@ -62,7 +80,9 @@ class DetalleViewModel(
                     createSavedStateHandle(),
                     contenedor.observarDetalle,
                     contenedor.inscribirAsignatura,
-                    contenedor.retirarAsignatura
+                    contenedor.retirarAsignatura,
+                    contenedor.aprobarAsignatura,
+                    contenedor.quitarAprobada
                 )
             }
         }

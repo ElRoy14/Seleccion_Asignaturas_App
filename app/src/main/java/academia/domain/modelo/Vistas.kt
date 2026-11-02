@@ -10,5 +10,6 @@ data class Disponibilidad(
 data class DetalleAsignatura(
     val asignatura: Asignatura,
     val motivos: List<MotivoDeBloqueo>,
-    val seleccionada: Boolean
+    val seleccionada: Boolean,
+    val aprobada: Boolean
 )

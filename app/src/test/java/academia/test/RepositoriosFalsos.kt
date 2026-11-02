@@ -44,6 +44,13 @@ class EstadoAcademicoRepositoryFalso(inicial: EstadoAcademico = EstadoAcademico(
 
     override suspend fun retirar(codigo: String) =
         estado.update { it.copy(seleccionadas = it.seleccionadas - codigo) }
+
+    // igual que Room: una asignatura está aprobada o seleccionada, no las dos
+    override suspend fun aprobar(codigo: String) =
+        estado.update { it.copy(aprobadas = it.aprobadas + codigo, seleccionadas = it.seleccionadas - codigo) }
+
+    override suspend fun quitarAprobada(codigo: String) =
+        estado.update { it.copy(aprobadas = it.aprobadas - codigo) }
 }
 
 /**
