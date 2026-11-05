@@ -11,5 +11,7 @@ data class DetalleAsignatura(
     val asignatura: Asignatura,
     val motivos: List<MotivoDeBloqueo>,
     val seleccionada: Boolean,
-    val aprobada: Boolean
+    val aprobada: Boolean,
+    /** null si todavía no se conocen los cupos. */
+    val cuposLibres: Int? = null
 )

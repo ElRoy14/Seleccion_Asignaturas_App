@@ -11,6 +11,7 @@ fun texto(motivo: MotivoDeBloqueo): String = when (motivo) {
     is MotivoDeBloqueo.PrerrequisitosPendientes -> "Falta aprobar: ${ motivo.codigos.joinToString() }"
     is MotivoDeBloqueo.CorrequisitosPendientes -> "Debe aprobar o seleccionar: ${ motivo.codigos.joinToString() }"
     is MotivoDeBloqueo.ChoqueDeHorario -> "Choca con ${ motivo.conflicto.codigo } (${ motivo.conflicto.nombre })"
+    MotivoDeBloqueo.SinCupos -> "Sin cupos"
 } 
 
 /** Ej.: "Lunes 08:00–10:00". */

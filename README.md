@@ -33,7 +33,7 @@ app/src/main/java/academia/
 │   │                             MotivoDeBloqueo, Resultado, Disponibilidad, DetalleAsignatura, Cupos
 │   ├── reglas/ReglasDeSeleccion.kt   cada regla es una Regla<Asignatura, motivo>
 │   ├── repositorio/              AsignaturaRepository, EstadoAcademicoRepository, CuposRepository
-│   └── casodeuso/                ObservarCatalogo, ObservarDisponibilidad, ObservarDisponibilidadConCupos,
+│   └── casodeuso/                ObservarCatalogo, ObservarCupos, ObservarDisponibilidadConCupos,
 │                                 ObservarDetalle, InscribirAsignatura, RetirarAsignatura,
 │                                 AprobarAsignatura, QuitarAprobada, CrearAsignatura
 ├── data/
@@ -79,16 +79,18 @@ Módulo Kotlin sin Android, reutilizable fuera de esta app. Solo lo usa `domain`
 
 ### Cupos en vivo
 
-La lista muestra cuántos cupos libres le quedan a cada asignatura disponible. Los cupos
-llegan de `CuposSimulados`, que cada 3 segundos resta cupos al azar (otros estudiantes
-inscribiendo) y a veces se "cae" con `FalloDeCupos`.
+La lista y el detalle muestran cuántos cupos libres le quedan a cada asignatura, y una
+asignatura sin cupos queda bloqueada con el motivo "Sin cupos". Los cupos llegan de
+`CuposSimulados`, que cada 3 segundos ocupa o libera cupos al azar (otros estudiantes
+inscribiendo o retirando) y a veces se "cae" con `FalloDeCupos`.
 
-`ObservarDisponibilidadConCupos` junta las dos fuentes:
+`ObservarCupos` vuelve resistente la fuente, y `ObservarDisponibilidadConCupos` la junta con Room:
 
 ```text
-Room (catálogo + estado) ─────────────────────────────────────────┐
-                                                                  ├─ combine ─► ListaViewModel (stateIn)
-cupos ─► filter (vacío) ─► map ─► retryWhen (3 seguidos) ─► catch ┘
+Room (catálogo) ───────────────────────────────────────────────────┐
+Room (estado) ─────────────────────────────────────────────────────┼─ combine ─► ListaViewModel (stateIn)
+cupos ─► filter (vacío) ─► map ─► retryWhen (3 seguidos) ─► catch ─┘
+         └──────────────────── ObservarCupos ───────────────────┘
 ```
 
 - **`combine`**, no `zip`: emite con el último valor de cada fuente en cuanto cualquiera
@@ -120,7 +122,8 @@ Una asignatura está disponible si no está aprobada ni seleccionada y además:
 
 - sus **prerrequisitos** están aprobados;
 - sus **correquisitos** están aprobados o seleccionados en el mismo período;
-- su **horario** no choca con lo ya seleccionado.
+- su **horario** no choca con lo ya seleccionado;
+- le queda al menos un **cupo** libre (si todavía no se conocen los cupos, no bloquea).
 
 Si no, aparece como bloqueada con sus `MotivoDeBloqueo`. FIS101L (correquisito de FIS101)
 e INF202 (mismo horario que FIS101) sirven para verlo en la app.

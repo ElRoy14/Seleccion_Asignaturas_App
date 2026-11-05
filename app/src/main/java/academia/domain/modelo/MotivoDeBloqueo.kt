@@ -16,4 +16,6 @@ sealed interface MotivoDeBloqueo {
     data class CorrequisitosPendientes(val codigos: List<String>) : MotivoDeBloqueo
 
     data class ChoqueDeHorario(val conflicto: Asignatura) : MotivoDeBloqueo
+
+    object SinCupos : MotivoDeBloqueo
 }

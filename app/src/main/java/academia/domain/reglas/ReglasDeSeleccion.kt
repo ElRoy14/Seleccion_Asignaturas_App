@@ -49,10 +49,24 @@ fun sinChoqueDeHorario(seleccion: List<Asignatura>) =
         if (choque != null) Veredicto.NoCumple(MotivoDeBloqueo.ChoqueDeHorario(choque)) else Veredicto.Cumple
     }
 
-/** Las reglas en el orden en que se reportan sus motivos. */
+/**
+ * Debe quedar al menos un cupo libre. Si no hay dato de cupos para la asignatura, no bloquea.
+ * Lo ya aprobado o seleccionado no se evalúa: ese cupo ya es del estudiante.
+ */
+fun conCupos(cupos: Map<String, Int>, estado: EstadoAcademico) =
+    Regla<Asignatura, MotivoDeBloqueo.SinCupos> { asignatura ->
+        val yaEsSuya = asignatura.codigo in estado.aprobadas || asignatura.codigo in estado.seleccionadas
+        fallaSi(!yaEsSuya && cupos[asignatura.codigo] == 0) { MotivoDeBloqueo.SinCupos }
+    }
+
+/**
+ * Las reglas en el orden en que se reportan sus motivos.
+ * [cupos] son los libres por código; vacío si no se conocen.
+ */
 fun reglasDeSeleccion(
     estado: EstadoAcademico,
-    catalogo: List<Asignatura>
+    catalogo: List<Asignatura>,
+    cupos: Map<String, Int> = emptyMap()
 ): List<Regla<Asignatura, MotivoDeBloqueo>> {
     val seleccion = catalogo.filter { it.codigo in estado.seleccionadas }
     // cada regla da un subtipo de motivo distinto; caben en una sola lista gracias a `out M`
@@ -61,23 +75,30 @@ fun reglasDeSeleccion(
         noSeleccionada(estado),
         prerrequisitosAprobados(estado),
         correquisitosCubiertos(estado),
-        sinChoqueDeHorario(seleccion)
+        sinChoqueDeHorario(seleccion),
+        conCupos(cupos, estado)
     )
 }
 
 fun motivosDeBloqueo(
     asignatura: Asignatura,
     estado: EstadoAcademico,
-    catalogo: List<Asignatura>
-): List<MotivoDeBloqueo> = reglasDeSeleccion(estado, catalogo).evaluarTodas(asignatura)
+    catalogo: List<Asignatura>,
+    cupos: Map<String, Int> = emptyMap()
+): List<MotivoDeBloqueo> = reglasDeSeleccion(estado, catalogo, cupos).evaluarTodas(asignatura)
 
-fun disponibles(catalogo: List<Asignatura>, estado: EstadoAcademico): List<Asignatura> =
-    catalogo.filter { motivosDeBloqueo(it, estado, catalogo).isEmpty() }
+fun disponibles(
+    catalogo: List<Asignatura>,
+    estado: EstadoAcademico,
+    cupos: Map<String, Int> = emptyMap()
+): List<Asignatura> =
+    catalogo.filter { motivosDeBloqueo(it, estado, catalogo, cupos).isEmpty() }
 
 fun bloqueadas(
     catalogo: List<Asignatura>,
-    estado: EstadoAcademico
+    estado: EstadoAcademico,
+    cupos: Map<String, Int> = emptyMap()
 ): List<Pair<Asignatura, List<MotivoDeBloqueo>>> =
     catalogo
-        .map { it to motivosDeBloqueo(it, estado, catalogo) }
+        .map { it to motivosDeBloqueo(it, estado, catalogo, cupos) }
         .filter { (_, motivos) -> motivos.isNotEmpty() }

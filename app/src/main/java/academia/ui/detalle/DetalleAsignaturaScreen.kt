@@ -39,7 +39,7 @@ fun DetalleAsignaturaScreen(
     alQuitarAprobada: () -> Unit,
     alVolver: () -> Unit                    // en AppSeleccion será popBackStack()
 ) {
-    val (asignatura, motivos, seleccionada, aprobada) = detalle
+    val (asignatura, motivos, seleccionada, aprobada, cuposLibres) = detalle
     val contexto = LocalContext.current
 
 
@@ -61,6 +61,9 @@ fun DetalleAsignaturaScreen(
         ) {
             Text(asignatura.nombre, style = MaterialTheme.typography.headlineSmall)
             Text("${asignatura.creditos} créditos")
+            if (cuposLibres != null) {
+                Text(if (cuposLibres == 1) "1 cupo libre" else "$cuposLibres cupos libres")
+            }
 
             Text("Horario", style = MaterialTheme.typography.titleMedium)
             asignatura.horario.forEach { bloque -> Text(texto(bloque)) }

@@ -54,6 +54,8 @@ class CuposSimulados(
         }
     }
 
+    override fun cuposActuales(): Map<String, Int> = cupos.toMap()
+
     // entre 5 y 30, siempre el mismo para el mismo código
     private fun cupoInicial(codigo: String) = 5 + abs(codigo.hashCode() % 26)
 }

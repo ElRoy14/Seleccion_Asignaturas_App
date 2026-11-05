@@ -1,9 +1,13 @@
 package academia.test
 
-import academia.domain.casodeuso.ObservarDisponibilidad
+import academia.domain.casodeuso.InscribirAsignatura
+import academia.domain.casodeuso.ObservarCupos
+import academia.domain.casodeuso.ObservarDetalle
 import academia.domain.casodeuso.ObservarDisponibilidadConCupos
 import academia.domain.modelo.Cupos
 import academia.domain.modelo.DisponibilidadConCupos
+import academia.domain.modelo.MotivoDeBloqueo
+import academia.domain.modelo.Resultado
 import academia.domain.modelo.Teorica
 import academia.domain.repositorio.FalloDeCupos
 import kotlinx.coroutines.flow.Flow
@@ -36,7 +40,7 @@ class PruebasDeCupos {
     private val estados = EstadoAcademicoRepositoryFalso()
 
     private fun observar(cupos: CuposRepositoryFalso) =
-        ObservarDisponibilidadConCupos(ObservarDisponibilidad(asignaturas, estados), cupos)
+        ObservarDisponibilidadConCupos(asignaturas, estados, ObservarCupos(cupos))
 
     /** Emite [libres] y luego se cae. */
     private fun seCaeDespuesDe(libres: Map<String, Int>): Flow<Map<String, Int>> = flow {
@@ -65,13 +69,53 @@ class PruebasDeCupos {
     }
 
     @Test
-    fun `la disponibilidad de Room viaja junto con los cupos`() = runTest {
+    fun `sin cupos libres la asignatura queda bloqueada`() = runTest {
         val cupos = CuposRepositoryFalso(flowOf(mapOf("MAT101" to 12, "ELE101" to 0)))
 
         val dato = observar(cupos)().primeraCon { it is Cupos.EnVivo }
 
+        assertEquals(listOf(matematica), dato.disponibilidad.disponibles)
+        assertEquals(listOf(electiva to listOf(MotivoDeBloqueo.SinCupos)), dato.disponibilidad.bloqueadas)
+    }
+
+    @Test
+    fun `mientras no hay dato de cupos nadie queda bloqueado por cupos`() = runTest {
+        val cupos = CuposRepositoryFalso(siempreFalla)
+
+        val dato = observar(cupos)().primeraCon { it == Cupos.NoDisponibles }
+
         assertEquals(listOf(matematica, electiva), dato.disponibilidad.disponibles)
-        assertEquals(0, (dato.cupos as Cupos.EnVivo).de("ELE101"))
+    }
+
+    @Test
+    fun `lo ya seleccionado no se marca sin cupos`() = runTest {
+        estados.seleccionar("ELE101")
+        val cupos = CuposRepositoryFalso(flowOf(mapOf("MAT101" to 12, "ELE101" to 0)))
+
+        val dato = observar(cupos)().primeraCon { it is Cupos.EnVivo }
+
+        assertEquals(listOf(MotivoDeBloqueo.YaSeleccionada), dato.disponibilidad.bloqueadas.toMap()[electiva])
+    }
+
+    @Test
+    fun `inscribir sin cupos falla y no guarda nada`() = runTest {
+        val cupos = CuposRepositoryFalso(flowOf()).apply { actuales = mapOf("ELE101" to 0) }
+
+        val resultado = InscribirAsignatura(asignaturas, estados, cupos)("ELE101")
+
+        assertEquals(Resultado.Fallo(listOf(MotivoDeBloqueo.SinCupos)), resultado)
+        assertTrue(estados.observarEstado().first().seleccionadas.isEmpty())
+    }
+
+    @Test
+    fun `el detalle muestra los cupos libres y el motivo`() = runTest {
+        val cupos = CuposRepositoryFalso(flowOf(mapOf("MAT101" to 12, "ELE101" to 0)))
+        val observarDetalle = ObservarDetalle(asignaturas, estados, ObservarCupos(cupos))
+
+        val detalle = withTimeout(60_000) { observarDetalle("ELE101").first { it?.cuposLibres != null } }!!
+
+        assertEquals(0, detalle.cuposLibres)
+        assertEquals(listOf(MotivoDeBloqueo.SinCupos), detalle.motivos)
     }
 
     @Test

@@ -4,7 +4,8 @@ import academia.domain.casodeuso.AprobarAsignatura
 import academia.domain.casodeuso.CrearAsignatura
 import academia.domain.casodeuso.InscribirAsignatura
 import academia.domain.casodeuso.ObservarDetalle
-import academia.domain.casodeuso.ObservarDisponibilidad
+import academia.domain.casodeuso.ObservarCupos
+import academia.domain.casodeuso.ObservarDisponibilidadConCupos
 import academia.domain.casodeuso.QuitarAprobada
 import academia.domain.casodeuso.RetirarAsignatura
 import academia.domain.modelo.Teorica
@@ -13,7 +14,9 @@ import academia.domain.modelo.Dia
 import academia.domain.modelo.EstadoAcademico
 import academia.domain.modelo.MotivoDeBloqueo
 import academia.domain.modelo.Resultado
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -49,12 +52,19 @@ class PruebasDeCasosDeUso {
     private fun estados(vararg aprobadas: String) =
         EstadoAcademicoRepositoryFalso(EstadoAcademico(aprobadas = aprobadas.toSet()))
 
+    // estas pruebas no tratan de cupos: la fuente no emite nada y la regla de cupos no bloquea
+    private val sinCupos = CuposRepositoryFalso(emptyFlow())
+    private val observarCupos = ObservarCupos(sinCupos)
+
+    private fun observarDisponibilidad(catalogo: AsignaturaRepositoryFalso, estados: EstadoAcademicoRepositoryFalso) =
+        { ObservarDisponibilidadConCupos(catalogo, estados, observarCupos)().map { it.disponibilidad } }
+
     // ---------------------------------------------------------------- pruebas
 
     @Test
     fun `inscribir sin el prerrequisito falla y no guarda nada`() = runTest {
         val estados = estados()
-        val resultado = InscribirAsignatura(asignaturas, estados)("FIS101")
+        val resultado = InscribirAsignatura(asignaturas, estados, sinCupos)("FIS101")
 
         assertEquals(
             Resultado.Fallo(listOf(MotivoDeBloqueo.PrerrequisitosPendientes(listOf("MAT101")))),
@@ -66,7 +76,7 @@ class PruebasDeCasosDeUso {
     @Test
     fun `inscribir con el prerrequisito aprobado guarda la seleccion`() = runTest {
         val estados = estados("MAT101")
-        val resultado = InscribirAsignatura(asignaturas, estados)("FIS101")
+        val resultado = InscribirAsignatura(asignaturas, estados, sinCupos)("FIS101")
 
         assertEquals(Resultado.Exito(Unit), resultado)
         assertEquals(setOf("FIS101"), estados.observarEstado().first().seleccionadas)
@@ -74,17 +84,17 @@ class PruebasDeCasosDeUso {
 
     @Test
     fun `inscribir un codigo que no existe falla`() = runTest {
-        assertTrue(InscribirAsignatura(asignaturas, estados())("NOEXISTE") is Resultado.Fallo)
+        assertTrue(InscribirAsignatura(asignaturas, estados(), sinCupos)("NOEXISTE") is Resultado.Fallo)
     }
 
     @Test
     fun `seleccionar Fisica I mueve Base de Datos I a bloqueadas por choque`() = runTest {
         val estados = estados("MAT101")
-        val observar = ObservarDisponibilidad(asignaturas, estados)
+        val observar = observarDisponibilidad(asignaturas, estados)
 
         assertTrue(baseDeDatos in observar().first().disponibles)
 
-        InscribirAsignatura(asignaturas, estados)("FIS101")
+        InscribirAsignatura(asignaturas, estados, sinCupos)("FIS101")
 
         val bloqueadas = observar().first().bloqueadas.toMap()
         assertEquals(listOf(MotivoDeBloqueo.ChoqueDeHorario(fisica)), bloqueadas.getValue(baseDeDatos))
@@ -93,10 +103,10 @@ class PruebasDeCasosDeUso {
     @Test
     fun `retirar devuelve la asignatura a disponibles`() = runTest {
         val estados = estados("MAT101")
-        InscribirAsignatura(asignaturas, estados)("FIS101")
+        InscribirAsignatura(asignaturas, estados, sinCupos)("FIS101")
         RetirarAsignatura(estados)("FIS101")
 
-        val disponibilidad = ObservarDisponibilidad(asignaturas, estados)().first()
+        val disponibilidad = observarDisponibilidad(asignaturas, estados)().first()
         assertTrue(fisica in disponibilidad.disponibles)
         assertTrue(baseDeDatos in disponibilidad.disponibles)
     }
@@ -104,16 +114,16 @@ class PruebasDeCasosDeUso {
     @Test
     fun `el detalle refleja si la asignatura esta seleccionada`() = runTest {
         val estados = estados("MAT101")
-        val observar = ObservarDetalle(asignaturas, estados)
+        val observar = ObservarDetalle(asignaturas, estados, observarCupos)
 
         assertFalse(observar("FIS101").first()!!.seleccionada)
-        InscribirAsignatura(asignaturas, estados)("FIS101")
+        InscribirAsignatura(asignaturas, estados, sinCupos)("FIS101")
         assertTrue(observar("FIS101").first()!!.seleccionada)
     }
 
     @Test
     fun `el detalle de un codigo inexistente es null`() = runTest {
-        assertEquals(null, ObservarDetalle(asignaturas, estados())("NOEXISTE").first())
+        assertEquals(null, ObservarDetalle(asignaturas, estados(), observarCupos)("NOEXISTE").first())
     }
 
     @Test
@@ -132,14 +142,14 @@ class PruebasDeCasosDeUso {
 
         assertTrue(AprobarAsignatura(catalogo, estados)("MAT101"))
 
-        assertTrue(fisica in ObservarDisponibilidad(catalogo, estados)().first().disponibles)
-        assertTrue(ObservarDetalle(catalogo, estados)("MAT101").first()!!.aprobada)
+        assertTrue(fisica in observarDisponibilidad(catalogo, estados)().first().disponibles)
+        assertTrue(ObservarDetalle(catalogo, estados, observarCupos)("MAT101").first()!!.aprobada)
     }
 
     @Test
     fun `aprobar una asignatura seleccionada la saca de la seleccion`() = runTest {
         val estados = estados("MAT101")
-        InscribirAsignatura(asignaturas, estados)("FIS101")
+        InscribirAsignatura(asignaturas, estados, sinCupos)("FIS101")
 
         AprobarAsignatura(asignaturas, estados)("FIS101")
 
@@ -162,7 +172,7 @@ class PruebasDeCasosDeUso {
 
         QuitarAprobada(estados)("MAT101")
 
-        val bloqueadas = ObservarDisponibilidad(asignaturas, estados)().first().bloqueadas.toMap()
+        val bloqueadas = observarDisponibilidad(asignaturas, estados)().first().bloqueadas.toMap()
         assertEquals(listOf(MotivoDeBloqueo.PrerrequisitosPendientes(listOf("MAT101"))), bloqueadas.getValue(fisica))
     }
 }

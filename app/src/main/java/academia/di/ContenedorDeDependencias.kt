@@ -8,8 +8,8 @@ import academia.domain.casodeuso.AprobarAsignatura
 import academia.domain.casodeuso.CrearAsignatura
 import academia.domain.casodeuso.InscribirAsignatura
 import academia.domain.casodeuso.ObservarCatalogo
+import academia.domain.casodeuso.ObservarCupos
 import academia.domain.casodeuso.ObservarDetalle
-import academia.domain.casodeuso.ObservarDisponibilidad
 import academia.domain.casodeuso.ObservarDisponibilidadConCupos
 import academia.domain.casodeuso.QuitarAprobada
 import academia.domain.casodeuso.RetirarAsignatura
@@ -32,10 +32,10 @@ class ContenedorDeDependencias(contexto: Context) {
     val cupos: CuposRepository = CuposSimulados(asignaturas)
 
     val observarCatalogo = ObservarCatalogo(asignaturas)
-    val observarDisponibilidad = ObservarDisponibilidad(asignaturas, estados)
-    val observarDisponibilidadConCupos = ObservarDisponibilidadConCupos(observarDisponibilidad, cupos)
-    val observarDetalle = ObservarDetalle(asignaturas, estados)
-    val inscribirAsignatura = InscribirAsignatura(asignaturas, estados)
+    val observarCupos = ObservarCupos(cupos)
+    val observarDisponibilidadConCupos = ObservarDisponibilidadConCupos(asignaturas, estados, observarCupos)
+    val observarDetalle = ObservarDetalle(asignaturas, estados, observarCupos)
+    val inscribirAsignatura = InscribirAsignatura(asignaturas, estados, cupos)
     val retirarAsignatura = RetirarAsignatura(estados)
     val aprobarAsignatura = AprobarAsignatura(asignaturas, estados)
     val quitarAprobada = QuitarAprobada(estados)
