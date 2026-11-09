@@ -6,8 +6,8 @@ import academia.domain.modelo.MotivoDeBloqueo
 
 /** Traduce un motivo de bloqueo a texto para la pantalla. */
 fun texto(motivo: MotivoDeBloqueo): String = when (motivo) {
-    MotivoDeBloqueo.YaAprobada -> "Ya Aprobada"
-    MotivoDeBloqueo.YaSeleccionada -> "Ya Seleccionada"
+    MotivoDeBloqueo.YaAprobada -> "Ya aprobada"
+    MotivoDeBloqueo.YaSeleccionada -> "Ya seleccionada"
     is MotivoDeBloqueo.PrerrequisitosPendientes -> "Falta aprobar: ${ motivo.codigos.joinToString() }"
     is MotivoDeBloqueo.CorrequisitosPendientes -> "Debe aprobar o seleccionar: ${ motivo.codigos.joinToString() }"
     is MotivoDeBloqueo.ChoqueDeHorario -> "Choca con ${ motivo.conflicto.codigo } (${ motivo.conflicto.nombre })"

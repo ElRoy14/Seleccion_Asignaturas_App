@@ -67,13 +67,13 @@ fun NuevaAsignaturaScreen(
                 modifier = Modifier.fillMaxWidth()
             )
 
-            if (uiState.error != null) {
+            if (uiState.mostrarError && uiState.error != null) {
                 Text(uiState.error, color = MaterialTheme.colorScheme.error)
             }
 
+            // siempre activo: al pulsarlo con datos incompletos se explica qué falta
             Button(
                 onClick = alGuardar,
-                enabled = uiState.error == null,
                 modifier = Modifier.fillMaxWidth()
             ) { Text("Guardar") }
         }

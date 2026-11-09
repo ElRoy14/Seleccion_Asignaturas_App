@@ -43,7 +43,10 @@ class NuevaAsignaturaViewModel(
 
     fun guardar() {
         val borrador = uiState
-        if (borrador.error != null) return
+        if (borrador.error != null) {
+            uiState = borrador.copy(mostrarError = true)
+            return
+        }
         // !! es seguro: sin error, los créditos ya se validaron como número
         val nueva = Teorica(
             codigoLimpio(borrador), borrador.nombre.trim(), borrador.creditos.toIntOrNull()!!,
@@ -54,7 +57,7 @@ class NuevaAsignaturaViewModel(
                 uiState.copy(guardada = true)
             } else {
                 // otra pantalla pudo crearla entre la validación y el guardado
-                uiState.copy(error = "Ya existe la asignatura ${nueva.codigo}")
+                uiState.copy(error = "Ya existe la asignatura ${nueva.codigo}", mostrarError = true)
             }
         }
     }
