@@ -38,7 +38,7 @@ app/src/main/java/academia/
 │                                 AprobarAsignatura, QuitarAprobada, CrearAsignatura
 ├── data/
 │   ├── local/                    BaseDeDatosAcademica, entidades, DAOs, Convertidores, Migraciones
-│   ├── remoto/CuposSimulados.kt  cupos que cambian solos y a veces fallan
+│   ├── remoto/CuposFijos.kt      capacidad fija por asignatura; libres = capacidad − inscritos
 │   ├── mapeo/Mapeadores.kt       Entity ⇄ modelo de dominio
 │   ├── repositorio/              AsignaturaRepositoryRoom, EstadoAcademicoRepositoryRoom
 │   └── semilla/CatalogoInicial.kt    las 9 asignaturas con que arranca la BD
@@ -77,14 +77,19 @@ Módulo Kotlin sin Android, reutilizable fuera de esta app. Solo lo usa `domain`
    recalculan y los `StateFlow` de los `ViewModel` actualizan ambas pantallas sin que nadie
    las "refresque".
 
-### Cupos en vivo
+### Cupos
 
 La lista y el detalle muestran cuántos cupos libres le quedan a cada asignatura, y una
-asignatura sin cupos queda bloqueada con el motivo "Sin cupos". Los cupos llegan de
-`CuposSimulados`, que cada 3 segundos ocupa o libera cupos al azar (otros estudiantes
-inscribiendo o retirando) y a veces se "cae" con `FalloDeCupos`.
+asignatura sin cupos queda bloqueada con el motivo "Sin cupos".
 
-`ObservarCupos` vuelve resistente la fuente, y `ObservarDisponibilidadConCupos` la junta con Room:
+Los cupos vienen de `CuposFijos`: cada asignatura tiene una capacidad fija (25 para las
+creadas desde la app) y los libres solo cambian con lo que hace el estudiante: inscribir
+ocupa uno y retirar lo devuelve. Se calculan a partir de Room, así que no cambian solos y
+se mantienen al cerrar la app.
+
+`CuposRepository` está pensado para poder cambiar `CuposFijos` por una fuente remota real.
+Por eso `ObservarCupos` ya tolera fallos (`FalloDeCupos`), y `ObservarDisponibilidadConCupos`
+lo junta con Room:
 
 ```text
 Room (catálogo) ───────────────────────────────────────────────────┐
@@ -147,8 +152,10 @@ Pruebas unitarias (JUnit 4, sin emulador):
 - `PruebasDeCasosDeUso` — los casos de uso con `RepositoriosFalsos` en memoria.
 - `PruebasDeConvertidores` — lo que se guarda como texto en Room vuelve igual.
 - `PruebasDeMapeadores` — el subtipo (teórica o laboratorio) sobrevive a la ida y vuelta por Room.
-- `PruebasDeCupos` — reintentos, `NoDisponibles` tras agotarlos y que la lista siga
-  reaccionando a Room sin cupos (tiempo virtual de `runTest`).
+- `PruebasDeCupos` — la regla "Sin cupos", reintentos ante fallos de la fuente,
+  `NoDisponibles` tras agotarlos y que la lista siga reaccionando a Room (tiempo virtual de
+  `runTest`).
+- `PruebasDeCuposFijos` — los cupos solo cambian al inscribir o retirar.
 - En `:libreria`, `PruebasDeCatalogo` y `PruebasDeReglas` — varianza, `ordenado`, `deTipo` y
   la composición de reglas.
 

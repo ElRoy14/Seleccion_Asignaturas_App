@@ -65,7 +65,7 @@ class CuposRepositoryFalso(private vararg val porSuscripcion: Flow<Map<String, I
     /** Lo que devuelve cuposActuales(); las pruebas lo fijan a mano. */
     var actuales: Map<String, Int> = emptyMap()
 
-    override fun cuposActuales(): Map<String, Int> = actuales
+    override suspend fun cuposActuales(): Map<String, Int> = actuales
 
     override fun observarCupos(): Flow<Map<String, Int>> = flow {
         val guion = porSuscripcion[minOf(suscripciones, porSuscripcion.lastIndex)]

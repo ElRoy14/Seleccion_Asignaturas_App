@@ -1,7 +1,7 @@
 package academia.di
 
 import academia.data.local.BaseDeDatosAcademica
-import academia.data.remoto.CuposSimulados
+import academia.data.remoto.CuposFijos
 import academia.data.repositorio.AsignaturaRepositoryRoom
 import academia.data.repositorio.EstadoAcademicoRepositoryRoom
 import academia.domain.casodeuso.AprobarAsignatura
@@ -29,7 +29,7 @@ class ContenedorDeDependencias(contexto: Context) {
     // los ViewModels reciben interfaces de domain, nunca las clases Room
     val asignaturas: AsignaturaRepository = AsignaturaRepositoryRoom(baseDeDatos.asignaturaDao())
     val estados: EstadoAcademicoRepository = EstadoAcademicoRepositoryRoom(baseDeDatos.estadoAcademicoDao())
-    val cupos: CuposRepository = CuposSimulados(asignaturas)
+    val cupos: CuposRepository = CuposFijos(asignaturas, estados)
 
     val observarCatalogo = ObservarCatalogo(asignaturas)
     val observarCupos = ObservarCupos(cupos)
