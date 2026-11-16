@@ -2,7 +2,8 @@
 
 App Android (Kotlin + Jetpack Compose) para consultar el catálogo de asignaturas, ver cuáles
 están disponibles o bloqueadas y por qué, inscribir y retirar asignaturas, registrar las ya
-aprobadas, y agregar asignaturas nuevas al catálogo.
+aprobadas, y agregar asignaturas nuevas al catálogo (teóricas o laboratorios, con
+prerrequisitos, correquisitos y horario).
 
 El catálogo y la selección del estudiante se guardan en **Room**: sobreviven a cerrar la app.
 
@@ -156,6 +157,8 @@ Pruebas unitarias (JUnit 4, sin emulador):
   `NoDisponibles` tras agotarlos y que la lista siga reaccionando a Room (tiempo virtual de
   `runTest`).
 - `PruebasDeCuposFijos` — los cupos solo cambian al inscribir o retirar.
+- `PruebasDelFormulario` — lectura de horas, bloques de horario, validación y guardado
+  del formulario de nueva asignatura (prueba de `ViewModel`).
 - En `:libreria`, `PruebasDeCatalogo` y `PruebasDeReglas` — varianza, `ordenado`, `deTipo` y
   la composición de reglas.
 

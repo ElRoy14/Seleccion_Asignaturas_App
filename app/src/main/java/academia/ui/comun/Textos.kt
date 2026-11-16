@@ -2,6 +2,7 @@ package academia.ui.comun
 
 import academia.domain.modelo.Asignatura
 import academia.domain.modelo.Bloque
+import academia.domain.modelo.Dia
 import academia.domain.modelo.MotivoDeBloqueo
 
 /** Traduce un motivo de bloqueo a texto para la pantalla. */
@@ -14,14 +15,24 @@ fun texto(motivo: MotivoDeBloqueo): String = when (motivo) {
     MotivoDeBloqueo.SinCupos -> "Sin cupos"
 } 
 
+/** Con tildes: el nombre del enum no las lleva. */
+fun texto(dia: Dia): String = when (dia) {
+    Dia.LUNES -> "Lunes"
+    Dia.MARTES -> "Martes"
+    Dia.MIERCOLES -> "Miércoles"
+    Dia.JUEVES -> "Jueves"
+    Dia.VIERNES -> "Viernes"
+    Dia.SABADO -> "Sábado"
+}
+
 /** Ej.: "Lunes 08:00–10:00". */
-fun texto(bloque: Bloque): String =
-    "${bloque.dia.name.lowercase().replaceFirstChar { it.uppercase() }} ${bloque.inicio}–${bloque.fin}"
+fun texto(bloque: Bloque): String = "${texto(bloque.dia)} ${bloque.inicio}–${bloque.fin}"
 
 /** Texto plano que se envía al compartir una asignatura. */
 fun textoParaCompartir(asignatura: Asignatura): String = buildString {
     appendLine("${asignatura.codigo} · ${asignatura.nombre}")
     appendLine("${asignatura.creditos} créditos")
     appendLine("Horario: ${asignatura.horario.joinToString { texto(it) }.ifEmpty { "sin definir" }}")
-    append("Prerrequisitos: ${asignatura.prerrequisitos.joinToString().ifEmpty { "ninguno" }}")
+    appendLine("Prerrequisitos: ${asignatura.prerrequisitos.joinToString().ifEmpty { "ninguno" }}")
+    append("Correquisitos: ${asignatura.correquisitos.joinToString().ifEmpty { "ninguno" }}")
 }

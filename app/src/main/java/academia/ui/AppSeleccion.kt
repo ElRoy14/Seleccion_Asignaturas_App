@@ -53,11 +53,7 @@ fun AppSeleccion() {
 
             NuevaAsignaturaScreen(
                 uiState = uiState,
-                alCambiarCodigo = vm::alCambiarCodigo,
-                alCambiarNombre = vm::alCambiarNombre,
-                alCambiarCreditos = vm::alCambiarCreditos,
-                alCambiarPrerrequisitos = vm::alCambiarPrerrequisitos,
-                alGuardar = vm::guardar,
+                eventos = vm,
                 alCancelar = { navegador.popBackStack() }
             )
         }
