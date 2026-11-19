@@ -12,6 +12,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -42,21 +43,12 @@ fun AppSeleccion() {
             )
         }
 
-        composable("nueva") {
-            val vm: NuevaAsignaturaViewModel = viewModel(factory = NuevaAsignaturaViewModel.Fabrica)
-            val uiState = vm.uiState
-
-            // el guardado termina en una corrutina; al confirmarse, se regresa a la lista
-            LaunchedEffect(uiState.guardada) {
-                if (uiState.guardada) navegador.popBackStack()
-            }
-
-            NuevaAsignaturaScreen(
-                uiState = uiState,
-                eventos = vm,
-                alCancelar = { navegador.popBackStack() }
-            )
-        }
+        // la misma pantalla sirve para crear y para editar; el ViewModel sabe cuál por la ruta
+        composable("nueva") { Formulario(navegador) }
+        composable(
+            route = "editar/{codigo}",
+            arguments = listOf(navArgument("codigo") { type = NavType.StringType })
+        ) { Formulario(navegador) }
 
         // el código viaja como argumento real de la ruta; DetalleViewModel lo lee del SavedStateHandle
         composable(
@@ -67,8 +59,13 @@ fun AppSeleccion() {
             val uiState by vm.uiState.collectAsStateWithLifecycle()
             val detalle = uiState.detalle
 
+            // eliminar termina en una corrutina; al confirmarse, se regresa a la lista
+            LaunchedEffect(uiState.eliminada) {
+                if (uiState.eliminada) navegador.popBackStack()
+            }
+
             when {
-                uiState.cargando -> Unit
+                uiState.cargando || uiState.eliminada -> Unit
                 detalle == null -> Text("No existe la asignatura ${vm.codigo}")
                 else -> DetalleAsignaturaScreen(
                     detalle = detalle,
@@ -77,9 +74,28 @@ fun AppSeleccion() {
                     alRetirar = vm::retirar,
                     alAprobar = vm::aprobar,
                     alQuitarAprobada = vm::quitarAprobada,
+                    alEditar = { navegador.navigate("editar/${vm.codigo}") },
+                    alEliminar = vm::eliminar,
                     alVolver = { navegador.popBackStack() }
                 )
             }
         }
     }
+}
+
+@Composable
+private fun Formulario(navegador: NavController) {
+    val vm: NuevaAsignaturaViewModel = viewModel(factory = NuevaAsignaturaViewModel.Fabrica)
+    val uiState = vm.uiState
+
+    // el guardado termina en una corrutina; al confirmarse, se regresa a la pantalla anterior
+    LaunchedEffect(uiState.guardada) {
+        if (uiState.guardada) navegador.popBackStack()
+    }
+
+    NuevaAsignaturaScreen(
+        uiState = uiState,
+        eventos = vm,
+        alCancelar = { navegador.popBackStack() }
+    )
 }

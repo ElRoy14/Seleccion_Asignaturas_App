@@ -50,7 +50,7 @@ fun NuevaAsignaturaScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Nueva asignatura") },
+                title = { Text(if (uiState.editando) "Editar ${uiState.codigo}" else "Nueva asignatura") },
                 navigationIcon = {
                     IconButton(onClick = alCancelar) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Cancelar")
@@ -68,7 +68,12 @@ fun NuevaAsignaturaScreen(
         ) {
             OutlinedTextField(
                 value = uiState.codigo, onValueChange = eventos::alCambiarCodigo,
-                label = { Text("Código") }, singleLine = true, modifier = Modifier.fillMaxWidth()
+                label = { Text("Código") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                // al editar no se cambia: la selección y los requisitos de otras lo usan como clave
+                enabled = !uiState.editando,
+                supportingText = if (uiState.editando) {
+                    { Text("El código no se puede cambiar") }
+                } else null
             )
             OutlinedTextField(
                 value = uiState.nombre, onValueChange = eventos::alCambiarNombre,

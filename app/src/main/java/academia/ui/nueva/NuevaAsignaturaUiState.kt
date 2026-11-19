@@ -11,6 +11,8 @@ import academia.domain.modelo.Dia
  * un formulario recién abierto no debe aparecer en rojo.
  */
 data class NuevaAsignaturaUiState(
+    /** true si se está editando una asignatura existente: el código no se puede cambiar. */
+    val editando: Boolean = false,
     val codigo: String = "",
     val nombre: String = "",
     val creditos: String = "",

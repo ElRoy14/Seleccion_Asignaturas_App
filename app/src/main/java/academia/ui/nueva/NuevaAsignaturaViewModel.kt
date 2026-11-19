@@ -2,45 +2,65 @@ package academia.ui.nueva
 
 import academia.AplicacionSeleccion
 import academia.domain.casodeuso.CrearAsignatura
+import academia.domain.casodeuso.EditarAsignatura
 import academia.domain.casodeuso.ObservarCatalogo
 import academia.domain.modelo.Asignatura
 import academia.domain.modelo.Bloque
 import academia.domain.modelo.Dia
 import academia.domain.modelo.Laboratorio
 import academia.domain.modelo.Teorica
+import academia.domain.reglas.formaCiclo
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.launch
 import java.time.LocalTime
 
+/**
+ * Formulario para crear una asignatura o, si recibe [codigoAEditar], para editar una existente.
+ */
 class NuevaAsignaturaViewModel(
     observarCatalogo: ObservarCatalogo,
-    private val crearAsignatura: CrearAsignatura
+    private val crearAsignatura: CrearAsignatura,
+    private val editarAsignatura: EditarAsignatura,
+    private val codigoAEditar: String? = null
 ) : ViewModel(), EventosFormulario {
 
     // se llena desde Room; hace falta para detectar códigos repetidos y requisitos inexistentes
     private var catalogo: List<Asignatura> = emptyList()
 
+    // al editar, los campos se llenan con la primera lectura y después ya son del usuario
+    private var precargado = false
+
     // estado de Compose y no StateFlow: un TextField alimentado de forma asíncrona salta el cursor
-    var uiState by mutableStateOf(validado(NuevaAsignaturaUiState()))
+    var uiState by mutableStateOf(validado(NuevaAsignaturaUiState(editando = codigoAEditar != null)))
         private set
 
     init {
         viewModelScope.launch {
-            observarCatalogo().collect {
-                catalogo = it
+            observarCatalogo().collect { lista ->
+                catalogo = lista
+                if (codigoAEditar != null && !precargado) {
+                    lista.find { it.codigo == codigoAEditar }?.let {
+                        uiState = borradorDe(it)
+                        precargado = true
+                    }
+                }
                 uiState = validado(uiState)
             }
         }
     }
 
-    override fun alCambiarCodigo(texto: String) { uiState = validado(uiState.copy(codigo = texto)) }
+    override fun alCambiarCodigo(texto: String) {
+        if (uiState.editando) return   // el código es la clave: no se cambia al editar
+        uiState = validado(uiState.copy(codigo = texto))
+    }
     override fun alCambiarNombre(texto: String) { uiState = validado(uiState.copy(nombre = texto)) }
     override fun alCambiarCreditos(texto: String) { uiState = validado(uiState.copy(creditos = texto)) }
     override fun alCambiarLaboratorio(esLaboratorio: Boolean) { uiState = uiState.copy(esLaboratorio = esLaboratorio) }
@@ -86,16 +106,28 @@ class NuevaAsignaturaViewModel(
             uiState = borrador.copy(mostrarError = true)
             return
         }
-        val nueva = construir(borrador)
+        val asignatura = construir(borrador)
         viewModelScope.launch {
-            uiState = if (crearAsignatura(nueva)) {
-                uiState.copy(guardada = true)
-            } else {
+            uiState = when {
+                !borrador.editando && crearAsignatura(asignatura) -> uiState.copy(guardada = true)
                 // otra pantalla pudo crearla entre la validación y el guardado
-                uiState.copy(error = "Ya existe la asignatura ${nueva.codigo}", mostrarError = true)
+                !borrador.editando -> uiState.copy(error = "Ya existe la asignatura ${asignatura.codigo}", mostrarError = true)
+                editarAsignatura(asignatura) -> uiState.copy(guardada = true)
+                // o pudo eliminarla mientras se editaba
+                else -> uiState.copy(error = "La asignatura ${asignatura.codigo} ya no existe", mostrarError = true)
             }
         }
     }
+
+    private fun borradorDe(asignatura: Asignatura) = uiState.copy(
+        codigo = asignatura.codigo,
+        nombre = asignatura.nombre,
+        creditos = asignatura.creditos.toString(),
+        esLaboratorio = asignatura is Laboratorio,
+        prerrequisitos = asignatura.prerrequisitos.joinToString(", "),
+        correquisitos = asignatura.correquisitos.joinToString(", "),
+        horario = asignatura.horario
+    )
 
     private fun editarBloque(cambio: BloqueEnEdicion.() -> BloqueEnEdicion) {
         uiState = uiState.copy(bloqueNuevo = uiState.bloqueNuevo.cambio())
@@ -132,13 +164,15 @@ class NuevaAsignaturaViewModel(
         val error = when {
             codigo.isEmpty() -> "Escribe el código"
             "/" in codigo -> "El código no puede llevar '/'"
-            catalogo.any { it.codigo == codigo } -> "Ya existe la asignatura $codigo"
+            !borrador.editando && catalogo.any { it.codigo == codigo } -> "Ya existe la asignatura $codigo"
             borrador.nombre.isBlank() -> "Escribe el nombre"
             creditos == null || creditos !in 1..6 -> "Los créditos deben ser un número del 1 al 6"
             codigo in prerrequisitos || codigo in correquisitos -> "Una asignatura no puede ser requisito de sí misma"
             prerrequisitos.any { p -> catalogo.none { it.codigo == p } } -> "Algún prerrequisito no existe en el catálogo"
             correquisitos.any { c -> catalogo.none { it.codigo == c } } -> "Algún correquisito no existe en el catálogo"
             prerrequisitos.any { it in correquisitos } -> "Un código no puede ser prerrequisito y correquisito a la vez"
+            formaCiclo(codigo, prerrequisitos + correquisitos, catalogo) ->
+                "Esos requisitos forman un ciclo: alguno ya depende de $codigo"
             else -> null
         }
         return borrador.copy(error = error)
@@ -148,7 +182,13 @@ class NuevaAsignaturaViewModel(
         val Fabrica = viewModelFactory {
             initializer {
                 val contenedor = (this[APPLICATION_KEY] as AplicacionSeleccion).contenedor
-                NuevaAsignaturaViewModel(contenedor.observarCatalogo, contenedor.crearAsignatura)
+                NuevaAsignaturaViewModel(
+                    contenedor.observarCatalogo,
+                    contenedor.crearAsignatura,
+                    contenedor.editarAsignatura,
+                    // en la ruta "editar/{codigo}" llega el código; en "nueva" no hay argumento
+                    createSavedStateHandle().get<String>("codigo")
+                )
             }
         }
     }

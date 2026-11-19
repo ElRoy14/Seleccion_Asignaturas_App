@@ -18,4 +18,7 @@ interface EstadoAcademicoRepository {
 
     /** Deshace aprobar(); no toca la selección. */
     suspend fun quitarAprobada(codigo: String)
+
+    /** Borra todo lo que se sabe de esa asignatura (aprobada o seleccionada). */
+    suspend fun olvidar(codigo: String)
 }

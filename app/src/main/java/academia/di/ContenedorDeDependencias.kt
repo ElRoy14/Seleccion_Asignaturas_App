@@ -6,6 +6,8 @@ import academia.data.repositorio.AsignaturaRepositoryRoom
 import academia.data.repositorio.EstadoAcademicoRepositoryRoom
 import academia.domain.casodeuso.AprobarAsignatura
 import academia.domain.casodeuso.CrearAsignatura
+import academia.domain.casodeuso.EditarAsignatura
+import academia.domain.casodeuso.EliminarAsignatura
 import academia.domain.casodeuso.InscribirAsignatura
 import academia.domain.casodeuso.ObservarCatalogo
 import academia.domain.casodeuso.ObservarCupos
@@ -40,4 +42,6 @@ class ContenedorDeDependencias(contexto: Context) {
     val aprobarAsignatura = AprobarAsignatura(asignaturas, estados)
     val quitarAprobada = QuitarAprobada(estados)
     val crearAsignatura = CrearAsignatura(asignaturas)
+    val editarAsignatura = EditarAsignatura(asignaturas)
+    val eliminarAsignatura = EliminarAsignatura(asignaturas, estados)
 }

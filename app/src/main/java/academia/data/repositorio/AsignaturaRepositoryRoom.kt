@@ -24,6 +24,11 @@ class AsignaturaRepositoryRoom(private val dao: AsignaturaDao) : AsignaturaRepos
             false   // la clave primaria (código) ya existe
         }
 
+    override suspend fun actualizar(asignatura: Asignatura): Boolean =
+        dao.actualizar(asignatura.aEntidad()) > 0
+
+    override suspend fun eliminar(codigo: String) = dao.eliminar(codigo)
+
     override suspend fun sembrarSiVacio(inicial: List<Asignatura>) {
         if (dao.contar() == 0) dao.insertarTodas(inicial.map { it.aEntidad() })
     }

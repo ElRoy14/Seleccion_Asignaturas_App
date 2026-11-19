@@ -1,6 +1,7 @@
 package academia.test
 
 import academia.domain.casodeuso.CrearAsignatura
+import academia.domain.casodeuso.EditarAsignatura
 import academia.domain.casodeuso.ObservarCatalogo
 import academia.domain.modelo.Bloque
 import academia.domain.modelo.Dia
@@ -34,7 +35,7 @@ class PruebasDelFormulario {
     fun preparar() {
         // viewModelScope usa Dispatchers.Main, que en una prueba JVM no existe
         Dispatchers.setMain(UnconfinedTestDispatcher())
-        vm = NuevaAsignaturaViewModel(ObservarCatalogo(asignaturas), CrearAsignatura(asignaturas))
+        vm = NuevaAsignaturaViewModel(ObservarCatalogo(asignaturas), CrearAsignatura(asignaturas), EditarAsignatura(asignaturas))
     }
 
     @After

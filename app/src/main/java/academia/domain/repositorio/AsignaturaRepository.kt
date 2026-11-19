@@ -15,6 +15,11 @@ interface AsignaturaRepository {
     /** Devuelve false si ya existe una asignatura con ese código. */
     suspend fun agregar(asignatura: Asignatura): Boolean
 
+    /** Reemplaza la asignatura con el mismo código. Devuelve false si no existe. */
+    suspend fun actualizar(asignatura: Asignatura): Boolean
+
+    suspend fun eliminar(codigo: String)
+
     /** Inserta el catálogo inicial solo si todavía no hay asignaturas guardadas. */
     suspend fun sembrarSiVacio(inicial: List<Asignatura>)
 }

@@ -30,6 +30,16 @@ class AsignaturaRepositoryFalso(inicial: List<Asignatura> = emptyList()) : Asign
     override suspend fun sembrarSiVacio(inicial: List<Asignatura>) {
         if (catalogo.value.isEmpty()) catalogo.value = inicial
     }
+
+    override suspend fun actualizar(asignatura: Asignatura): Boolean {
+        if (catalogo.value.none { it.codigo == asignatura.codigo }) return false
+        // como Room: misma posición en la lista, solo cambian los datos
+        catalogo.update { lista -> lista.map { if (it.codigo == asignatura.codigo) asignatura else it } }
+        return true
+    }
+
+    override suspend fun eliminar(codigo: String) =
+        catalogo.update { lista -> lista.filterNot { it.codigo == codigo } }
 }
 
 /** Estado académico en memoria. */
@@ -51,6 +61,9 @@ class EstadoAcademicoRepositoryFalso(inicial: EstadoAcademico = EstadoAcademico(
 
     override suspend fun quitarAprobada(codigo: String) =
         estado.update { it.copy(aprobadas = it.aprobadas - codigo) }
+
+    override suspend fun olvidar(codigo: String) =
+        estado.update { it.copy(aprobadas = it.aprobadas - codigo, seleccionadas = it.seleccionadas - codigo) }
 }
 
 /**

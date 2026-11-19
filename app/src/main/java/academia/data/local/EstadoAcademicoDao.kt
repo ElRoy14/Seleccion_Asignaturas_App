@@ -17,4 +17,7 @@ interface EstadoAcademicoDao {
 
     @Query("DELETE FROM estado_asignatura WHERE codigo = :codigo AND tipo = :tipo")
     suspend fun borrar(codigo: String, tipo: String)
+
+    @Query("DELETE FROM estado_asignatura WHERE codigo = :codigo")
+    suspend fun borrarTodo(codigo: String)
 }

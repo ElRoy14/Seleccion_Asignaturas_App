@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -21,6 +24,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import android.content.Intent
@@ -32,16 +39,36 @@ import androidx.compose.ui.platform.LocalContext
 @Composable
 fun DetalleAsignaturaScreen(
     detalle: DetalleAsignatura,
-    mensaje: String?,                       // por qué se rechazó la última inscripción
+    mensaje: String?,                       // por qué se rechazó la última acción
     alInscribir: () -> Unit,
     alRetirar: () -> Unit,
     alAprobar: () -> Unit,
     alQuitarAprobada: () -> Unit,
+    alEditar: () -> Unit,
+    alEliminar: () -> Unit,
     alVolver: () -> Unit                    // en AppSeleccion será popBackStack()
 ) {
     val (asignatura, motivos, seleccionada, aprobada, cuposLibres) = detalle
     val contexto = LocalContext.current
+    // si el diálogo está abierto es estado de esta pantalla, no del ViewModel
+    var confirmandoEliminar by remember { mutableStateOf(false) }
 
+    if (confirmandoEliminar) {
+        AlertDialog(
+            onDismissRequest = { confirmandoEliminar = false },
+            title = { Text("¿Eliminar ${asignatura.codigo}?") },
+            text = { Text("Se quita del catálogo junto con lo que tengas registrado de ella. No se puede deshacer.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmandoEliminar = false
+                    alEliminar()
+                }) { Text("Eliminar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmandoEliminar = false }) { Text("Cancelar") }
+            }
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -50,6 +77,14 @@ fun DetalleAsignaturaScreen(
                 navigationIcon = {
                     IconButton(onClick = alVolver) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
+                    }
+                },
+                actions = {
+                    IconButton(onClick = alEditar) {
+                        Icon(Icons.Default.Edit, contentDescription = "Editar")
+                    }
+                    IconButton(onClick = { confirmandoEliminar = true }) {
+                        Icon(Icons.Default.Delete, contentDescription = "Eliminar")
                     }
                 }
             )
@@ -81,7 +116,7 @@ fun DetalleAsignaturaScreen(
                 Text(bloqueos.joinToString("\n") { texto(it) }, color = MaterialTheme.colorScheme.error)
             }
             if (mensaje != null) {
-                Text("No se pudo inscribir:\n$mensaje", color = MaterialTheme.colorScheme.error)
+                Text(mensaje, color = MaterialTheme.colorScheme.error)
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

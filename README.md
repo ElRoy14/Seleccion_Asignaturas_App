@@ -2,8 +2,8 @@
 
 App Android (Kotlin + Jetpack Compose) para consultar el catálogo de asignaturas, ver cuáles
 están disponibles o bloqueadas y por qué, inscribir y retirar asignaturas, registrar las ya
-aprobadas, y agregar asignaturas nuevas al catálogo (teóricas o laboratorios, con
-prerrequisitos, correquisitos y horario).
+aprobadas, y mantener el catálogo: agregar, editar y eliminar asignaturas (teóricas o
+laboratorios, con prerrequisitos, correquisitos y horario).
 
 El catálogo y la selección del estudiante se guardan en **Room**: sobreviven a cerrar la app.
 
@@ -32,11 +32,13 @@ app/src/main/java/academia/
 ├── domain/
 │   ├── modelo/                   Asignatura (Teorica | Laboratorio), Bloque, EstadoAcademico,
 │   │                             MotivoDeBloqueo, Resultado, Disponibilidad, DetalleAsignatura, Cupos
-│   ├── reglas/ReglasDeSeleccion.kt   cada regla es una Regla<Asignatura, motivo>
+│   ├── reglas/                   ReglasDeSeleccion (cada regla es una Regla<Asignatura, motivo>),
+│   │                             Dependencias (quién depende de quién, ciclos)
 │   ├── repositorio/              AsignaturaRepository, EstadoAcademicoRepository, CuposRepository
 │   └── casodeuso/                ObservarCatalogo, ObservarCupos, ObservarDisponibilidadConCupos,
 │                                 ObservarDetalle, InscribirAsignatura, RetirarAsignatura,
-│                                 AprobarAsignatura, QuitarAprobada, CrearAsignatura
+│                                 AprobarAsignatura, QuitarAprobada, CrearAsignatura,
+│                                 EditarAsignatura, EliminarAsignatura
 ├── data/
 │   ├── local/                    BaseDeDatosAcademica, entidades, DAOs, Convertidores, Migraciones
 │   ├── remoto/CuposFijos.kt      capacidad fija por asignatura; libres = capacidad − inscritos
@@ -159,6 +161,8 @@ Pruebas unitarias (JUnit 4, sin emulador):
 - `PruebasDeCuposFijos` — los cupos solo cambian al inscribir o retirar.
 - `PruebasDelFormulario` — lectura de horas, bloques de horario, validación y guardado
   del formulario de nueva asignatura (prueba de `ViewModel`).
+- `PruebasDeEdicion` — editar (datos precargados, código fijo, sin ciclos) y eliminar (no
+  si otra asignatura la pide como requisito).
 - En `:libreria`, `PruebasDeCatalogo` y `PruebasDeReglas` — varianza, `ordenado`, `deTipo` y
   la composición de reglas.
 

@@ -26,4 +26,6 @@ class EstadoAcademicoRepositoryRoom(private val dao: EstadoAcademicoDao) : Estad
         dao.guardar(EstadoAsignaturaEntity(codigo, APROBADA))
 
     override suspend fun quitarAprobada(codigo: String) = dao.borrar(codigo, APROBADA)
+
+    override suspend fun olvidar(codigo: String) = dao.borrarTodo(codigo)
 }
