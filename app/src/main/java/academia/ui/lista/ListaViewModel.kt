@@ -28,6 +28,8 @@ class ListaViewModel(observarDisponibilidadConCupos: ObservarDisponibilidadConCu
                 disponibles = dato.disponibilidad.disponibles,
                 bloqueadas = dato.disponibilidad.bloqueadas,
                 cupos = dato.cupos,
+                creditosInscritos = dato.disponibilidad.creditosInscritos,
+                creditosMaximos = dato.disponibilidad.creditosMaximos,
                 verBloqueadas = ver
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ListaUiState())

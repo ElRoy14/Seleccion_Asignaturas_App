@@ -5,6 +5,7 @@ import academia.domain.modelo.Asignatura
 import academia.domain.modelo.Cupos
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -50,6 +51,21 @@ fun ListaAsignaturasScreen(
                         // la primera lectura de Room es asíncrona: mientras llega, una barra de progreso
                         if (uiState.cargando) {
                             item { LinearProgressIndicator(modifier = Modifier.fillMaxWidth()) }
+                        }
+
+                        if (!uiState.cargando && uiState.creditosMaximos > 0) {
+                            item {
+                                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                                    Text(
+                                        "Créditos inscritos: ${uiState.creditosInscritos} de ${uiState.creditosMaximos}",
+                                        style = MaterialTheme.typography.titleSmall
+                                    )
+                                    LinearProgressIndicator(
+                                        progress = { uiState.creditosInscritos.toFloat() / uiState.creditosMaximos },
+                                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
+                                    )
+                                }
+                            }
                         }
 
                         item {

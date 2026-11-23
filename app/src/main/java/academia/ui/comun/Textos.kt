@@ -13,6 +13,8 @@ fun texto(motivo: MotivoDeBloqueo): String = when (motivo) {
     is MotivoDeBloqueo.CorrequisitosPendientes -> "Debe aprobar o seleccionar: ${ motivo.codigos.joinToString() }"
     is MotivoDeBloqueo.ChoqueDeHorario -> "Choca con ${ motivo.conflicto.codigo } (${ motivo.conflicto.nombre })"
     MotivoDeBloqueo.SinCupos -> "Sin cupos"
+    is MotivoDeBloqueo.ExcedeCreditos ->
+        "Pasaría el límite de ${ motivo.maximo } créditos (tienes ${ motivo.inscritos } inscritos)"
 } 
 
 /** Con tildes: el nombre del enum no las lleva. */

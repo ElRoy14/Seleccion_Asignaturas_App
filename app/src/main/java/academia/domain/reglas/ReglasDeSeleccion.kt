@@ -59,6 +59,29 @@ fun conCupos(cupos: Map<String, Int>, estado: EstadoAcademico) =
         fallaSi(!yaEsSuya && cupos[asignatura.codigo] == 0) { MotivoDeBloqueo.SinCupos }
     }
 
+/** Máximo de créditos que se pueden inscribir en un período. */
+const val CREDITOS_MAXIMOS_POR_PERIODO = 20
+
+/** Créditos de lo que el estudiante tiene inscrito en el período. */
+fun creditosInscritos(estado: EstadoAcademico, catalogo: List<Asignatura>): Int =
+    catalogo.filter { it.codigo in estado.seleccionadas }.sumOf { it.creditos }
+
+/**
+ * Sumarla a lo ya inscrito no puede pasar de [maximo] créditos.
+ * Lo ya aprobado o seleccionado no se evalúa: ya está contado o no cuenta.
+ */
+fun dentroDelLimiteDeCreditos(
+    estado: EstadoAcademico,
+    catalogo: List<Asignatura>,
+    maximo: Int = CREDITOS_MAXIMOS_POR_PERIODO
+) = Regla<Asignatura, MotivoDeBloqueo.ExcedeCreditos> { asignatura ->
+    val yaEsSuya = asignatura.codigo in estado.aprobadas || asignatura.codigo in estado.seleccionadas
+    val inscritos = creditosInscritos(estado, catalogo)
+    fallaSi(!yaEsSuya && inscritos + asignatura.creditos > maximo) {
+        MotivoDeBloqueo.ExcedeCreditos(inscritos, maximo)
+    }
+}
+
 /**
  * Las reglas en el orden en que se reportan sus motivos.
  * [cupos] son los libres por código; vacío si no se conocen.
@@ -76,7 +99,8 @@ fun reglasDeSeleccion(
         prerrequisitosAprobados(estado),
         correquisitosCubiertos(estado),
         sinChoqueDeHorario(seleccion),
-        conCupos(cupos, estado)
+        conCupos(cupos, estado),
+        dentroDelLimiteDeCreditos(estado, catalogo)
     )
 }
 

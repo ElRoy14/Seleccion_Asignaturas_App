@@ -131,7 +131,9 @@ Una asignatura está disponible si no está aprobada ni seleccionada y además:
 - sus **prerrequisitos** están aprobados;
 - sus **correquisitos** están aprobados o seleccionados en el mismo período;
 - su **horario** no choca con lo ya seleccionado;
-- le queda al menos un **cupo** libre (si todavía no se conocen los cupos, no bloquea).
+- le queda al menos un **cupo** libre (si todavía no se conocen los cupos, no bloquea);
+- sumada a lo ya inscrito no pasa de **20 créditos** por período
+  (`CREDITOS_MAXIMOS_POR_PERIODO`). La lista muestra cuántos llevas inscritos.
 
 Si no, aparece como bloqueada con sus `MotivoDeBloqueo`. FIS101L (correquisito de FIS101)
 e INF202 (mismo horario que FIS101) sirven para verlo en la app.

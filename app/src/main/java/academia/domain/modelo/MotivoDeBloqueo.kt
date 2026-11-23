@@ -18,4 +18,7 @@ sealed interface MotivoDeBloqueo {
     data class ChoqueDeHorario(val conflicto: Asignatura) : MotivoDeBloqueo
 
     object SinCupos : MotivoDeBloqueo
+
+    /** Inscribirla pasaría el máximo de créditos del período. */
+    data class ExcedeCreditos(val inscritos: Int, val maximo: Int) : MotivoDeBloqueo
 }

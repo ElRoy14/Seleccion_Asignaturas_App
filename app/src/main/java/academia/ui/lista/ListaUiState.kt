@@ -10,5 +10,7 @@ data class ListaUiState(
     val disponibles: List<Asignatura> = emptyList(),
     val bloqueadas: List<Pair<Asignatura, List<MotivoDeBloqueo>>> = emptyList(),
     val cupos: Cupos = Cupos.Cargando,
+    val creditosInscritos: Int = 0,
+    val creditosMaximos: Int = 0,
     val verBloqueadas: Boolean = false
 )

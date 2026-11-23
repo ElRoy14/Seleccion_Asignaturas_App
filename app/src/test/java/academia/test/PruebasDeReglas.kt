@@ -6,7 +6,9 @@ import academia.domain.modelo.Bloque
 import academia.domain.modelo.Dia
 import academia.domain.modelo.EstadoAcademico
 import academia.domain.modelo.MotivoDeBloqueo
+import academia.domain.reglas.CREDITOS_MAXIMOS_POR_PERIODO
 import academia.domain.reglas.bloqueadas
+import academia.domain.reglas.creditosInscritos
 import academia.domain.reglas.disponibles
 import academia.domain.reglas.motivosDeBloqueo
 import org.junit.Assert.assertEquals
@@ -115,5 +117,38 @@ class PruebasDeReglas {
             catalogo.sorted(),
             (disponibles(catalogo, estado) + bloqueadasPorAsignatura.keys).sorted()
         )
+    }
+
+    // ---------------------------------------------------------------- límite de créditos
+
+    // 7 asignaturas de 3 créditos, sin requisitos ni horario: inscribir 6 suma 18 créditos
+    private val muchas = (1..7).map { Teorica("ASG10$it", "Asignatura $it", 3) }
+
+    @Test
+    fun `no se puede pasar del maximo de creditos del periodo`() {
+        val estado = EstadoAcademico(seleccionadas = (1..6).map { "ASG10$it" }.toSet())   // 18 créditos
+
+        assertEquals(18, creditosInscritos(estado, muchas))
+        assertEquals(
+            listOf(MotivoDeBloqueo.ExcedeCreditos(inscritos = 18, maximo = CREDITOS_MAXIMOS_POR_PERIODO)),
+            motivosDeBloqueo(muchas.last(), estado, muchas)
+        )
+    }
+
+    @Test
+    fun `llegar justo al maximo esta permitido`() {
+        val dos = Teorica("ASG200", "De dos créditos", 2)
+        val catalogo = muchas + dos
+        val estado = EstadoAcademico(seleccionadas = (1..6).map { "ASG10$it" }.toSet())   // 18 + 2 = 20
+
+        assertTrue(motivosDeBloqueo(dos, estado, catalogo).isEmpty())
+    }
+
+    @Test
+    fun `lo aprobado no cuenta para el limite`() {
+        val estado = EstadoAcademico(aprobadas = (1..6).map { "ASG10$it" }.toSet())
+
+        assertEquals(0, creditosInscritos(estado, muchas))
+        assertTrue(motivosDeBloqueo(muchas.last(), estado, muchas).isEmpty())
     }
 }

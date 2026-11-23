@@ -3,7 +3,9 @@ package academia.domain.casodeuso
 import academia.domain.modelo.Cupos
 import academia.domain.modelo.Disponibilidad
 import academia.domain.modelo.DisponibilidadConCupos
+import academia.domain.reglas.CREDITOS_MAXIMOS_POR_PERIODO
 import academia.domain.reglas.bloqueadas
+import academia.domain.reglas.creditosInscritos
 import academia.domain.reglas.disponibles
 import academia.domain.repositorio.AsignaturaRepository
 import academia.domain.repositorio.EstadoAcademicoRepository
@@ -28,7 +30,9 @@ class ObservarDisponibilidadConCupos(
             DisponibilidadConCupos(
                 Disponibilidad(
                     disponibles = disponibles(catalogo, estado, libres),
-                    bloqueadas = bloqueadas(catalogo, estado, libres)
+                    bloqueadas = bloqueadas(catalogo, estado, libres),
+                    creditosInscritos = creditosInscritos(estado, catalogo),
+                    creditosMaximos = CREDITOS_MAXIMOS_POR_PERIODO
                 ),
                 cupos
             )
