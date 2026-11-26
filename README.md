@@ -138,6 +138,10 @@ Una asignatura está disponible si no está aprobada ni seleccionada y además:
 Si no, aparece como bloqueada con sus `MotivoDeBloqueo`. FIS101L (correquisito de FIS101)
 e INF202 (mismo horario que FIS101) sirven para verlo en la app.
 
+Lo inscrito siempre cumple sus requisitos. Si un cambio deja una asignatura inscrita sin ellos
+(retirar su correquisito, quitar de aprobadas su prerrequisito o editarla con requisitos
+nuevos), se retira sola, en cadena, y el detalle avisa qué se retiró.
+
 ## Compilar y probar
 
 Requisitos: Android Studio con Android SDK 35 y un emulador o teléfono con Android 8.0
@@ -165,6 +169,7 @@ Pruebas unitarias (JUnit 4, sin emulador):
   del formulario de nueva asignatura (prueba de `ViewModel`).
 - `PruebasDeEdicion` — editar (datos precargados, código fijo, sin ciclos) y eliminar (no
   si otra asignatura la pide como requisito).
+- `PruebasDeCascada` — lo inscrito que deja de cumplir sus requisitos se retira en cadena.
 - En `:libreria`, `PruebasDeCatalogo` y `PruebasDeReglas` — varianza, `ordenado`, `deTipo` y
   la composición de reglas.
 

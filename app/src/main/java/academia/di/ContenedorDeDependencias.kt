@@ -38,10 +38,10 @@ class ContenedorDeDependencias(contexto: Context) {
     val observarDisponibilidadConCupos = ObservarDisponibilidadConCupos(asignaturas, estados, observarCupos)
     val observarDetalle = ObservarDetalle(asignaturas, estados, observarCupos)
     val inscribirAsignatura = InscribirAsignatura(asignaturas, estados, cupos)
-    val retirarAsignatura = RetirarAsignatura(estados)
+    val retirarAsignatura = RetirarAsignatura(asignaturas, estados)
     val aprobarAsignatura = AprobarAsignatura(asignaturas, estados)
-    val quitarAprobada = QuitarAprobada(estados)
+    val quitarAprobada = QuitarAprobada(asignaturas, estados)
     val crearAsignatura = CrearAsignatura(asignaturas)
-    val editarAsignatura = EditarAsignatura(asignaturas)
+    val editarAsignatura = EditarAsignatura(asignaturas, estados)
     val eliminarAsignatura = EliminarAsignatura(asignaturas, estados)
 }

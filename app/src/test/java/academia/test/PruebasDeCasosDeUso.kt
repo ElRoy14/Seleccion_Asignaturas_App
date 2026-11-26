@@ -104,7 +104,7 @@ class PruebasDeCasosDeUso {
     fun `retirar devuelve la asignatura a disponibles`() = runTest {
         val estados = estados("MAT101")
         InscribirAsignatura(asignaturas, estados, sinCupos)("FIS101")
-        RetirarAsignatura(estados)("FIS101")
+        RetirarAsignatura(asignaturas, estados)("FIS101")
 
         val disponibilidad = observarDisponibilidad(asignaturas, estados)().first()
         assertTrue(fisica in disponibilidad.disponibles)
@@ -170,7 +170,7 @@ class PruebasDeCasosDeUso {
     fun `quitar de aprobadas vuelve a bloquear lo que dependia de ella`() = runTest {
         val estados = estados("MAT101")
 
-        QuitarAprobada(estados)("MAT101")
+        QuitarAprobada(asignaturas, estados)("MAT101")
 
         val bloqueadas = observarDisponibilidad(asignaturas, estados)().first().bloqueadas.toMap()
         assertEquals(listOf(MotivoDeBloqueo.PrerrequisitosPendientes(listOf("MAT101"))), bloqueadas.getValue(fisica))

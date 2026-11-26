@@ -21,8 +21,16 @@ class AprobarAsignatura(
     }
 }
 
-/** Deshace AprobarAsignatura. */
-class QuitarAprobada(private val estados: EstadoAcademicoRepository) {
-
-    suspend operator fun invoke(codigo: String) = estados.quitarAprobada(codigo)
+/**
+ * Deshace AprobarAsignatura. Devuelve lo que se retiró de la selección porque la necesitaba
+ * aprobada (por ejemplo, Cálculo I inscrita al quitar Matemática Básica).
+ */
+class QuitarAprobada(
+    private val asignaturas: AsignaturaRepository,
+    private val estados: EstadoAcademicoRepository
+) {
+    suspend operator fun invoke(codigo: String): List<String> {
+        estados.quitarAprobada(codigo)
+        return retirarLoQueQuedoSinRequisitos(asignaturas, estados)
+    }
 }

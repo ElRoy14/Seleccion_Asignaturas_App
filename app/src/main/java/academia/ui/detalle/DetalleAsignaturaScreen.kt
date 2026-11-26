@@ -40,6 +40,7 @@ import androidx.compose.ui.platform.LocalContext
 fun DetalleAsignaturaScreen(
     detalle: DetalleAsignatura,
     mensaje: String?,                       // por qué se rechazó la última acción
+    aviso: String?,                         // lo que pasó además de lo pedido
     alInscribir: () -> Unit,
     alRetirar: () -> Unit,
     alAprobar: () -> Unit,
@@ -117,6 +118,9 @@ fun DetalleAsignaturaScreen(
             }
             if (mensaje != null) {
                 Text(mensaje, color = MaterialTheme.colorScheme.error)
+            }
+            if (aviso != null) {
+                Text(aviso, color = MaterialTheme.colorScheme.primary)
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

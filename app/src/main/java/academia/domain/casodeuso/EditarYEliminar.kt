@@ -9,10 +9,18 @@ import kotlinx.coroutines.flow.first
 /**
  * Cambia los datos de una asignatura existente; el código no cambia. Devuelve false si no
  * existe. La validación de los datos la hace el formulario antes de llamar.
+ *
+ * Si los requisitos nuevos ya no se cumplen y estaba inscrita, se retira (en cadena).
  */
-class EditarAsignatura(private val asignaturas: AsignaturaRepository) {
-
-    suspend operator fun invoke(asignatura: Asignatura): Boolean = asignaturas.actualizar(asignatura)
+class EditarAsignatura(
+    private val asignaturas: AsignaturaRepository,
+    private val estados: EstadoAcademicoRepository
+) {
+    suspend operator fun invoke(asignatura: Asignatura): Boolean {
+        if (!asignaturas.actualizar(asignatura)) return false
+        retirarLoQueQuedoSinRequisitos(asignaturas, estados)
+        return true
+    }
 }
 
 /** Qué pasó al intentar eliminar una asignatura. */

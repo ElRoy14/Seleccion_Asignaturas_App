@@ -70,6 +70,7 @@ fun AppSeleccion() {
                 else -> DetalleAsignaturaScreen(
                     detalle = detalle,
                     mensaje = uiState.mensaje,
+                    aviso = uiState.aviso,
                     alInscribir = vm::inscribir,
                     alRetirar = vm::retirar,
                     alAprobar = vm::aprobar,

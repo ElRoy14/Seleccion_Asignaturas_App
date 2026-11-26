@@ -42,7 +42,7 @@ class PruebasDeEdicion {
     fun limpiar() = Dispatchers.resetMain()
 
     private fun formularioPara(codigo: String) = NuevaAsignaturaViewModel(
-        ObservarCatalogo(asignaturas), CrearAsignatura(asignaturas), EditarAsignatura(asignaturas), codigo
+        ObservarCatalogo(asignaturas), CrearAsignatura(asignaturas), EditarAsignatura(asignaturas, estados), codigo
     )
 
     // ---------------------------------------------------------------- ciclos
@@ -85,7 +85,7 @@ class PruebasDeEdicion {
 
     @Test
     fun `editar una asignatura que no existe devuelve false`() = runTest {
-        assertFalse(EditarAsignatura(asignaturas)(Teorica("NOEXISTE", "X", 3)))
+        assertFalse(EditarAsignatura(asignaturas, estados)(Teorica("NOEXISTE", "X", 3)))
     }
 
     @Test

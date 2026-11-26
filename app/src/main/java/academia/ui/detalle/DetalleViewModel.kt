@@ -38,15 +38,17 @@ class DetalleViewModel(
     val codigo: String = checkNotNull(estadoGuardado["codigo"])
 
     private val mensaje = MutableStateFlow<String?>(null)
+    private val aviso = MutableStateFlow<String?>(null)
     private val eliminada = MutableStateFlow(false)
 
     val uiState: StateFlow<DetalleUiState> =
-        combine(observarDetalle(codigo), mensaje, eliminada) { detalle, mensaje, eliminada ->
-            DetalleUiState(cargando = false, detalle = detalle, mensaje = mensaje, eliminada = eliminada)
+        combine(observarDetalle(codigo), mensaje, aviso, eliminada) { detalle, mensaje, aviso, eliminada ->
+            DetalleUiState(cargando = false, detalle = detalle, mensaje = mensaje, aviso = aviso, eliminada = eliminada)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DetalleUiState())
 
     fun inscribir() {
         viewModelScope.launch {
+            aviso.value = null
             mensaje.value = when (val resultado = inscribirAsignatura(codigo)) {
                 is Resultado.Exito -> null
                 is Resultado.Fallo -> "No se pudo inscribir:\n" +
@@ -67,8 +69,8 @@ class DetalleViewModel(
 
     fun retirar() {
         viewModelScope.launch {
-            retirarAsignatura(codigo)
             mensaje.value = null
+            aviso.value = avisoDeRetiradas(retirarAsignatura(codigo))
         }
     }
 
@@ -76,14 +78,21 @@ class DetalleViewModel(
         viewModelScope.launch {
             aprobarAsignatura(codigo)
             mensaje.value = null
+            aviso.value = null
         }
     }
 
     fun quitarAprobada() {
         viewModelScope.launch {
-            quitarAprobadaCasoDeUso(codigo)
             mensaje.value = null
+            aviso.value = avisoDeRetiradas(quitarAprobadaCasoDeUso(codigo))
         }
+    }
+
+    private fun avisoDeRetiradas(codigos: List<String>): String? = when (codigos.size) {
+        0 -> null
+        1 -> "También se retiró ${codigos.single()}, que dependía de $codigo"
+        else -> "También se retiraron ${codigos.joinToString()}, que dependían de $codigo"
     }
 
     companion object {
