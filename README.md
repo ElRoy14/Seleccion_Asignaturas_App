@@ -47,10 +47,12 @@ app/src/main/java/academia/
 │   └── semilla/CatalogoInicial.kt    las 9 asignaturas con que arranca la BD
 └── ui/
     ├── AppSeleccion.kt           NavHost: une cada ruta con su ViewModel
-    ├── comun/Textos.kt           motivos y horarios a texto
+    ├── tema/Tema.kt              colores propios, claro y oscuro
+    ├── comun/Textos.kt           motivos, horarios y créditos a texto; búsqueda sin tildes
     ├── lista/                    ListaAsignaturasScreen, ListaViewModel, ListaUiState
     ├── detalle/                  DetalleAsignaturaScreen, DetalleViewModel, DetalleUiState
-    └── nueva/                    NuevaAsignaturaScreen, NuevaAsignaturaViewModel, NuevaAsignaturaUiState
+    └── nueva/                    formulario para crear y editar (Screen, ViewModel, UiState)
+app/src/main/res/                 ícono adaptativo de la app
 app/schemas/                      esquema exportado de Room (versionado)
 libreria/                         módulo Kotlin puro: Catalogo<out T>, Regla<in T, out M>
 ```
@@ -142,6 +144,19 @@ Lo inscrito siempre cumple sus requisitos. Si un cambio deja una asignatura insc
 (retirar su correquisito, quitar de aprobadas su prerrequisito o editarla con requisitos
 nuevos), se retira sola, en cadena, y el detalle avisa qué se retiró.
 
+## Pantallas
+
+- **Lista** — créditos inscritos, búsqueda por código o nombre (sin importar tildes ni
+  mayúsculas) y secciones: inscritas, disponibles con sus cupos y, con el interruptor,
+  aprobadas y bloqueadas con su motivo. El botón + agrega una asignatura.
+- **Detalle** — tipo, créditos, cupos, horario y requisitos; inscribir, retirar, marcar como
+  aprobada, compartir, editar y eliminar.
+- **Formulario** — el mismo para crear y para editar: código, nombre, créditos, si es
+  laboratorio, prerrequisitos, correquisitos y horario por bloques.
+
+La app usa colores propios (azul y verde, en claro y en oscuro según el sistema) y un ícono
+adaptativo con la misma paleta.
+
 ## Compilar y probar
 
 Requisitos: Android Studio con Android SDK 35 y un emulador o teléfono con Android 8.0
@@ -170,6 +185,7 @@ Pruebas unitarias (JUnit 4, sin emulador):
 - `PruebasDeEdicion` — editar (datos precargados, código fijo, sin ciclos) y eliminar (no
   si otra asignatura la pide como requisito).
 - `PruebasDeCascada` — lo inscrito que deja de cumplir sus requisitos se retira en cadena.
+- `PruebasDeLista` — búsqueda sin tildes y agrupado de la lista en secciones.
 - En `:libreria`, `PruebasDeCatalogo` y `PruebasDeReglas` — varianza, `ordenado`, `deTipo` y
   la composición de reglas.
 

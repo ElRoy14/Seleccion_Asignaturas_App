@@ -37,6 +37,8 @@ fun AppSeleccion() {
 
             ListaAsignaturasScreen(
                 uiState = uiState,
+                busqueda = vm.busqueda,
+                alCambiarBusqueda = vm::alCambiarBusqueda,
                 alCambiarVerBloqueadas = vm::alCambiarVerBloqueadas,
                 alAgregar = { navegador.navigate("nueva") },
                 alAbrir = { asignatura -> navegador.navigate("detalle/${asignatura.codigo}") }

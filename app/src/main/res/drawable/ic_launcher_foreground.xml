@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hoja con renglones y una marca de verificación: una lista de asignaturas aprobada.
+     Lienzo de 108dp; todo lo importante queda dentro de la zona segura de 66dp del centro. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- hoja -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M40,30 h28 a4,4 0 0 1 4,4 v40 a4,4 0 0 1 -4,4 h-28 a4,4 0 0 1 -4,-4 v-40 a4,4 0 0 1 4,-4 z" />
+
+    <!-- renglones -->
+    <path
+        android:fillColor="#1E5AA8"
+        android:pathData="M43,39 h22 v3.5 h-22 z M43,47 h22 v3.5 h-22 z M43,55 h13 v3.5 h-13 z" />
+
+    <!-- círculo verde -->
+    <path
+        android:fillColor="#2E9E6B"
+        android:pathData="M70,60 a11,11 0 1 1 0,22 a11,11 0 1 1 0,-22 z" />
+
+    <!-- marca de verificación -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M64.5,71 l4,4 l7,-8" />
+</vector>

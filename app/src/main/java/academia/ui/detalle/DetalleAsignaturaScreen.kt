@@ -2,7 +2,11 @@ package academia.ui.detalle
 
 import academia.ui.comun.textoParaCompartir
 import academia.ui.comun.texto
+import academia.ui.comun.textoCreditos
+import academia.ui.comun.textoTipo
 import academia.domain.modelo.DetalleAsignatura
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import academia.domain.modelo.MotivoDeBloqueo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -92,16 +96,22 @@ fun DetalleAsignaturaScreen(
         }
     ) { relleno ->
         Column(
-            modifier = Modifier.padding(relleno).padding(16.dp),
+            modifier = Modifier
+                .padding(relleno)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(asignatura.nombre, style = MaterialTheme.typography.headlineSmall)
-            Text("${asignatura.creditos} créditos")
+            Text("${textoTipo(asignatura)} · ${textoCreditos(asignatura.creditos)}")
             if (cuposLibres != null) {
                 Text(if (cuposLibres == 1) "1 cupo libre" else "$cuposLibres cupos libres")
             }
 
             Text("Horario", style = MaterialTheme.typography.titleMedium)
+            if (asignatura.horario.isEmpty()) {
+                Text("Sin definir", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             asignatura.horario.forEach { bloque -> Text(texto(bloque)) }
 
             Text("Prerrequisitos: ${asignatura.prerrequisitos.joinToString().ifEmpty { "ninguno" }}")
